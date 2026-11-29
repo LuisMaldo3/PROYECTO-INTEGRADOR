@@ -14,7 +14,7 @@ def buscar_por_id(coleccion, id_texto, proyeccion=None):
 
 
 # Solo estos campos salen hacia el frontend. NUNCA passwordHash.
-CAMPOS_PUBLICOS = {"nombre": 1, "correo": 1, "rol": 1, "activo": 1, "areaTecsup": 1, "areaVerificada": 1}
+CAMPOS_PUBLICOS = {"nombre": 1, "correo": 1, "rol": 1, "activo": 1, "areaTecsup": 1, "areaVerificada": 1, "areaDeclarada": 1}
 
 
 def a_json(doc):
@@ -26,4 +26,6 @@ def a_json(doc):
         "activo": doc.get("activo", True),
         "areaTecsup": doc.get("areaTecsup"),
         "areaVerificada": doc.get("areaVerificada") is True,
+        # La eligió el propio estudiante al inscribirse en una competencia por departamentos: conviene revisarla.
+        "areaDeclarada": doc.get("areaDeclarada") is True,
     }

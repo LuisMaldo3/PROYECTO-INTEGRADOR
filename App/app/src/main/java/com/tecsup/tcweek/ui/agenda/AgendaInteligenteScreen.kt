@@ -93,7 +93,6 @@ import com.tecsup.tcweek.ui.components.sombraSuave
 import com.tecsup.tcweek.ui.theme.VynkBackground
 import com.tecsup.tcweek.ui.theme.VynkBlue
 import com.tecsup.tcweek.ui.theme.VynkLine
-import com.tecsup.tcweek.ui.theme.VynkLineStrong as VynkLineFuerte
 import com.tecsup.tcweek.ui.theme.VynkMuted
 import com.tecsup.tcweek.ui.theme.VynkNavy
 import com.tecsup.tcweek.ui.theme.VynkOk
@@ -102,8 +101,14 @@ import com.tecsup.tcweek.ui.theme.VynkSky
 import com.tecsup.tcweek.ui.theme.VynkWarn
 import com.tecsup.tcweek.ui.theme.VynkWarnSoft
 import org.json.JSONObject
+import com.tecsup.tcweek.ui.theme.VynkLineFuerte
+import com.tecsup.tcweek.ui.theme.VynkSobreMarca
+import com.tecsup.tcweek.ui.theme.VynkSobreTinta
+import com.tecsup.tcweek.ui.theme.VynkSurface
+import com.tecsup.tcweek.ui.theme.VynkSurface2
+import com.tecsup.tcweek.domain.etiquetaOrigenAgenda
 
-private enum class FiltroAgenda(val texto: String) { TODO("Todo"), MIAS("Mis actividades"), SUGERIDAS("Sugeridas por IA") }
+private enum class FiltroAgendaIa(val texto: String) { TODO("Todo"), MIAS("Mis actividades"), SUGERIDAS("Sugeridas por IA") }
 
 /**
  * US-77 T4: agenda inteligente en el celular. Una línea de tiempo por día con lo que ya tengo (individual y en
@@ -120,7 +125,7 @@ fun AgendaInteligenteScreen(onVolver: () -> Unit) {
         cargar = { token -> AgendaInteligenteApi.cargar(token) }
     )
     val ahora = relojMinutos()
-    var filtro by remember { mutableStateOf(FiltroAgenda.TODO) }
+    var filtro by remember { mutableStateOf(FiltroAgendaIa.TODO) }
     var mensaje by remember { mutableStateOf<Pair<String, TipoMensaje>?>(null) }
     var detalleId by remember { mutableStateOf<String?>(null) }
     var rapida by remember { mutableStateOf<ObjetivoInscripcion?>(null) }
@@ -162,21 +167,21 @@ fun AgendaInteligenteScreen(onVolver: () -> Unit) {
                 item(key = "filtros") {
                     Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FiltroAgenda.entries.forEach { f -> ChipFiltro(f.texto, filtro == f) { filtro = f } }
+                        FiltroAgendaIa.entries.forEach { f -> ChipFiltro(f.texto, filtro == f) { filtro = f } }
                     }
                 }
                 val dias = agenda.dias.mapNotNull { d ->
                     val bloques = d.bloques.filter {
                         when (filtro) {
-                            FiltroAgenda.TODO -> true
-                            FiltroAgenda.MIAS -> it.inscrita || it.clase
-                            FiltroAgenda.SUGERIDAS -> it.sugerida
+                            FiltroAgendaIa.TODO -> true
+                            FiltroAgendaIa.MIAS -> it.inscrita || it.clase
+                            FiltroAgendaIa.SUGERIDAS -> it.sugerida
                         }
                     }
                     if (bloques.none { !it.clase }) null else d.copy(bloques = bloques)
                 }
                 if (dias.isEmpty()) item(key = "sin-filtro") {
-                    Text(if (filtro == FiltroAgenda.MIAS) "Aún no tienes inscripciones próximas." else "No hay sugerencias por ahora.",
+                    Text(if (filtro == FiltroAgendaIa.MIAS) "Aún no tienes inscripciones próximas." else "No hay sugerencias por ahora.",
                         color = VynkMuted, modifier = Modifier.padding(horizontal = 22.dp, vertical = 12.dp))
                 }
                 var base = 0
@@ -252,7 +257,7 @@ private fun CabeceraAgenda(
                 Column(Modifier.weight(1f)) {
                     Text("Agenda inteligente", color = Color.White, fontWeight = FontWeight.ExtraBold,
                         style = MaterialTheme.typography.headlineSmall)
-                    Text("Tu plan y lo que la IA te sugiere, sin cruces", color = Color(0xFFD5E6FF),
+                    Text("Tu plan y lo que la IA te sugiere, sin cruces", color = VynkSobreMarca,
                         style = MaterialTheme.typography.bodySmall)
                 }
                 BotonActualizar(cargando, onActualizar)
@@ -266,7 +271,7 @@ private fun CabeceraAgenda(
             Row(Modifier.padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                 if (agenda != null) {
-                    if (agenda.origen == "ia") PuntoVivo(VynkSky) else Box(Modifier.size(7.dp).background(Color(0xFFB8C7DD), CircleShape))
+                    if (agenda.origen == "ia") PuntoVivo(VynkSky) else Box(Modifier.size(7.dp).background(VynkLineFuerte, CircleShape))
                     Text(etiquetaOrigenAgenda(agenda.origen), color = Color.White, fontWeight = FontWeight.SemiBold,
                         style = MaterialTheme.typography.labelMedium)
                 }
@@ -276,7 +281,7 @@ private fun CabeceraAgenda(
                     cargando -> "Actualizando…"
                     actualizadoEn > 0 -> "Actualizado ${haceCuanto(actualizadoEn, ahora)}"
                     else -> ""
-                }, color = Color(0xFFD5E6FF), style = MaterialTheme.typography.labelSmall)
+                }, color = VynkSobreMarca, style = MaterialTheme.typography.labelSmall)
             }
         }
     }
@@ -292,14 +297,14 @@ private fun Contador(valor: Int?, texto: String, modifier: Modifier, alerta: Boo
     ) {
         Text(if (valor == null) "–" else "$animado", color = if (alerta) Color(0xFFFFD48A) else Color.White,
             fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.titleLarge)
-        Text(texto, color = Color(0xFFD5E6FF), style = MaterialTheme.typography.labelSmall, maxLines = 1)
+        Text(texto, color = VynkSobreMarca, style = MaterialTheme.typography.labelSmall, maxLines = 1)
     }
 }
 
 @Composable
 private fun ChipFiltro(texto: String, activo: Boolean, onClick: () -> Unit) {
-    val fondo by animateColorAsState(if (activo) VynkNavy else Color.White, label = "fondo")
-    val color by animateColorAsState(if (activo) Color.White else VynkNavy, label = "texto")
+    val fondo by animateColorAsState(if (activo) VynkNavy else VynkSurface, label = "fondo")
+    val color by animateColorAsState(if (activo) VynkSobreTinta else VynkNavy, label = "texto")
     Surface(color = fondo, shape = RoundedCornerShape(50), border = if (activo) null else BorderStroke(1.dp, VynkLine),
         modifier = Modifier.presionable(onClick = onClick)) {
         Text(texto, color = color, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelLarge,
@@ -357,7 +362,7 @@ private fun TarjetaInscrita(b: BloqueAgenda, enCurso: Boolean, onAbrir: () -> Un
     val forma = RoundedCornerShape(18.dp)
     val acento = if (enCurso) VynkOk else VynkBlue
     Row(
-        Modifier.fillMaxWidth().sombraSuave(forma, 6.dp).clip(forma).background(Color.White)
+        Modifier.fillMaxWidth().sombraSuave(forma, 6.dp).clip(forma).background(VynkSurface)
             .border(1.dp, if (enCurso) VynkOk.copy(alpha = 0.5f) else VynkLine.copy(alpha = 0.7f), forma)
             .presionable(onClick = onAbrir)
             .semantics { contentDescription = "Inscrita: ${b.nombre}, de ${b.horaInicio} a ${b.horaFin}" }
@@ -403,7 +408,7 @@ private fun ChipEquipo(e: EquipoAgenda) {
 private fun TarjetaSugerida(b: BloqueAgenda, onAbrir: () -> Unit, onInscribir: () -> Unit) {
     val forma = RoundedCornerShape(18.dp)
     Column(
-        Modifier.fillMaxWidth().clip(forma).background(Color(0xFFF2FAFE))
+        Modifier.fillMaxWidth().clip(forma).background(VynkSurface2)
             .drawBehind {
                 drawRoundRect(VynkSky.copy(alpha = 0.75f), cornerRadius = CornerRadius(18.dp.toPx()),
                     style = Stroke(1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(14f, 10f))))
@@ -420,7 +425,7 @@ private fun TarjetaSugerida(b: BloqueAgenda, onAbrir: () -> Unit, onInscribir: (
         Text(b.nombre, color = VynkNavy, fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.titleSmall,
             maxLines = 2, overflow = TextOverflow.Ellipsis)
         Lugar(b.ubicacion)
-        if (b.motivo.isNotBlank()) Text(b.motivo, color = Color(0xFF315D9F), style = MaterialTheme.typography.bodySmall)
+        if (b.motivo.isNotBlank()) Text(b.motivo, color = VynkBlue, style = MaterialTheme.typography.bodySmall)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = onAbrir) { Text("Ver detalle", color = VynkNavy) }
             Spacer(Modifier.width(4.dp))
@@ -438,7 +443,7 @@ private fun TarjetaSugerida(b: BloqueAgenda, onAbrir: () -> Unit, onInscribir: (
 @Composable
 private fun TarjetaClase(b: BloqueAgenda) {
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xFFE9EDF3)).padding(horizontal = 14.dp, vertical = 11.dp)
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(VynkSurface2).padding(horizontal = 14.dp, vertical = 11.dp)
             .semantics { contentDescription = "${b.nombre}, de ${b.horaInicio} a ${b.horaFin}" },
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {

@@ -1,5 +1,24 @@
 package com.tecsup.tcweek.ui.catalog
 
+import com.tecsup.tcweek.data.remote.mensajeAmigable
+
+import com.tecsup.tcweek.ui.components.EstadoImagen
+import com.tecsup.tcweek.ui.components.Esqueleto
+import com.tecsup.tcweek.ui.components.rememberImagenRemota
+import androidx.compose.material.icons.filled.EmojiEvents
+
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.unit.sp
+import androidx.compose.material3.FilterChip
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.Dialog
 import androidx.compose.material3.IconButton
 import androidx.compose.material.icons.filled.Search
 import com.tecsup.tcweek.ui.components.CabeceraColor
@@ -39,8 +58,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
@@ -83,7 +104,6 @@ import com.tecsup.tcweek.ui.components.EsqueletoTarjetas
 import com.tecsup.tcweek.ui.components.aparecer
 import com.tecsup.tcweek.ui.components.presionable
 import com.tecsup.tcweek.ui.components.sombraSuave
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.ui.graphics.Brush
 import com.tecsup.tcweek.domain.FiltrosCatalogo
 import com.tecsup.tcweek.domain.Franja
@@ -114,9 +134,26 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.filled.AutoAwesome
 import com.tecsup.tcweek.ui.theme.VynkSky
 import com.tecsup.tcweek.ui.theme.VynkBlue
-import com.tecsup.tcweek.domain.PreferenciaOrdenCatalogo
+import com.tecsup.tcweek.data.repository.PreferenciasApp
+import com.tecsup.tcweek.data.repository.PreferenciasLocales
+import com.tecsup.tcweek.domain.EstadoCatalogo
+import com.tecsup.tcweek.domain.depurarEstadoCatalogo
 import com.tecsup.tcweek.domain.ResultadoCatalogo
 import com.tecsup.tcweek.domain.seccionesCatalogo
+import com.tecsup.tcweek.ui.theme.VynkBackground
+import com.tecsup.tcweek.ui.theme.VynkBrand
+import com.tecsup.tcweek.ui.theme.VynkOk
+import com.tecsup.tcweek.ui.theme.VynkSobreTinta
+import com.tecsup.tcweek.ui.theme.VynkSurface
+import com.tecsup.tcweek.ui.theme.VynkError
+import com.tecsup.tcweek.ui.theme.VynkWarn
+import com.tecsup.tcweek.ui.theme.VynkWarnSoft
+import com.tecsup.tcweek.ui.theme.VynkAzulMarca
+import com.tecsup.tcweek.ui.theme.VynkCelesteMarca
+import com.tecsup.tcweek.ui.theme.VynkBlueSoft
+import com.tecsup.tcweek.ui.theme.VynkErrorSoft
+import com.tecsup.tcweek.ui.theme.VynkSurface2
+import com.tecsup.tcweek.ui.theme.VynkText
 
 /** Catálogo: las actividades publicadas, agrupadas por día. */
 @Composable
@@ -129,13 +166,22 @@ fun CatalogoScreen(onProgramacion: () -> Unit = {}, onVerUbicacion: (ActividadCa
     var error by remember { mutableStateOf<String?>(null) }
     var recarga by remember { mutableIntStateOf(0) }
     var seleccionada by remember { mutableStateOf<ActividadCatalogo?>(null) }
-    // US-73: filtros elegidos (se conservan al girar la pantalla) y opciones que ofrece el servidor.
-    var franjaId by rememberSaveable { mutableStateOf("") }
-    var categoriaId by rememberSaveable { mutableStateOf("") }
-    var areaId by rememberSaveable { mutableStateOf("") }
-    // US-80 T2: «Para ti primero» o «Por fecha», recordado entre aperturas.
-    val preferenciaOrden = remember(context) { PreferenciaOrdenCatalogo(context) }
-    var porFecha by rememberSaveable { mutableStateOf(preferenciaOrden.porFecha) }
+    // US-73 + US-84 T06: los filtros elegidos se recuerdan en el celular entre aperturas (estado visual).
+    // Lo que el servidor ya no ofrece (una categoría eliminada) se descarta al recibir sus opciones.
+    val locales = remember(context) { PreferenciasLocales(context) }
+    val guardado = remember(locales) { locales.estadoCatalogo() }
+    var franjaId by rememberSaveable { mutableStateOf(guardado.franja) }
+    var categoriaId by rememberSaveable { mutableStateOf(guardado.categoria) }
+    var areaId by rememberSaveable { mutableStateOf(guardado.area) }
+    // US-80 T2 + US-84: «Para ti primero» o «Por fecha» es preferencia de la cuenta (vale en todos sus celulares).
+    val porFecha = PreferenciasApp.porFecha
+    // Igual que la web: búsqueda por texto y tipo (competencias u otras), aplicados en el teléfono.
+    // El texto buscado no se guarda: es de esta visita.
+    var busqueda by rememberSaveable { mutableStateOf("") }
+    var tipoId by rememberSaveable { mutableStateOf(TipoCatalogo.de(guardado.tipo).id) }
+    LaunchedEffect(franjaId, categoriaId, areaId, tipoId) {
+        locales.guardarEstadoCatalogo(EstadoCatalogo(franjaId, categoriaId, areaId, tipoId))
+    }
     val filtros = FiltrosCatalogo(Franja.de(franjaId), categoriaId, areaId, porFecha)
     var opciones by remember { mutableStateOf(OpcionesFiltro()) }
     var resultado by remember { mutableStateOf(ResultadoCatalogo(emptyList(), OpcionesFiltro())) }
@@ -149,16 +195,27 @@ fun CatalogoScreen(onProgramacion: () -> Unit = {}, onVerUbicacion: (ActividadCa
             resultado = nuevo
             actividades = nuevo.actividades
             opciones = nuevo.opciones
+            // US-84 T06: el servidor manda. Si un filtro recordado ya no existe, se quita (y se vuelve a pedir).
+            val actual = EstadoCatalogo(franjaId, categoriaId, areaId, tipoId)
+            val depurado = depurarEstadoCatalogo(actual, nuevo.opciones)
+            if (depurado != actual) {
+                franjaId = depurado.franja
+                categoriaId = depurado.categoria
+                areaId = depurado.area
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            error = e.message ?: "No se pudo cargar el catálogo."
+            error = mensajeAmigable(e, "No se pudo cargar el catálogo.")
         } finally {
             cargando = false
         }
     }
 
-    val secciones = remember(resultado) { seccionesCatalogo(resultado) }
+    val visibles = remember(actividades, busqueda, tipoId) { filtrarCatalogo(actividades, busqueda, TipoCatalogo.de(tipoId)) }
+    val filtrosLocales = (if (busqueda.isNotBlank()) 1 else 0) + (if (tipoId != TipoCatalogo.TODAS.id) 1 else 0)
+    val hayFiltros = filtros.activos + filtrosLocales > 0
+    val secciones = remember(resultado, visibles) { seccionesCatalogo(resultado.copy(actividades = visibles)) }
     val grupos = remember(secciones) { agruparPorDia(secciones.resto, { it.fecha }, { it.horaInicio }) }
 
     Column(modifier = Modifier.fillMaxSize().background(com.tecsup.tcweek.ui.theme.VynkBackground)) {
@@ -166,8 +223,8 @@ fun CatalogoScreen(onProgramacion: () -> Unit = {}, onVerUbicacion: (ActividadCa
             titulo = "Actividades",
             subtitulo = when {
                 cargando -> "Cargando…"
-                filtros.activos > 0 -> cantidad(actividades.size, "resultado", "resultados")
-                else -> cantidad(actividades.size, "disponible", "disponibles")
+                hayFiltros -> cantidad(visibles.size, "resultado", "resultados")
+                else -> cantidad(visibles.size, "disponible", "disponibles")
             },
             icono = Icons.Filled.Search,
             color = ColorSeccion.ACTIVIDADES,
@@ -180,18 +237,22 @@ fun CatalogoScreen(onProgramacion: () -> Unit = {}, onVerUbicacion: (ActividadCa
                 }
             }
         )
-        Spacer(Modifier.height(8.dp))
-
-        BarraFiltros(filtros, opciones) { nuevo ->
-            franjaId = nuevo.franja?.id.orEmpty()
-            categoriaId = nuevo.categoria
-            areaId = nuevo.area
-        }
-        // Solo tiene sentido elegir el orden si hay intereses guardados.
-        if (resultado.intereses.isNotEmpty() || porFecha) SelectorOrden(porFecha) { valor ->
-            porFecha = valor
-            preferenciaOrden.porFecha = valor
-        }
+        BarraFiltros(
+            filtros = filtros,
+            opciones = opciones,
+            busqueda = busqueda,
+            onBusqueda = { busqueda = it },
+            tipo = TipoCatalogo.de(tipoId),
+            onTipo = { tipoId = it.id },
+            // Solo tiene sentido elegir el orden si hay intereses guardados.
+            mostrarOrden = resultado.intereses.isNotEmpty() || porFecha,
+            onOrden = { valor -> PreferenciasApp.cambiarOrden(valor) },
+            onCambiar = { nuevo ->
+                franjaId = nuevo.franja?.id.orEmpty()
+                categoriaId = nuevo.categoria
+                areaId = nuevo.area
+            }
+        )
 
         when {
             cargando -> EsqueletoTarjetas(3)
@@ -205,12 +266,14 @@ fun CatalogoScreen(onProgramacion: () -> Unit = {}, onVerUbicacion: (ActividadCa
                 OutlinedButton(onClick = { recarga++ }) { Text("Reintentar") }
             }
 
-            actividades.isEmpty() && filtros.activos > 0 -> EstadoVacio(
-                icono = Icons.Filled.Event,
-                titulo = "Ninguna actividad coincide",
-                texto = "Prueba con otro horario, categoría o área."
+            visibles.isEmpty() && hayFiltros -> EstadoVacio(
+                icono = Icons.Filled.Search,
+                titulo = "Sin resultados",
+                texto = "Prueba con otra palabra o quita los filtros."
             ) {
-                OutlinedButton(onClick = { franjaId = ""; categoriaId = ""; areaId = "" }) { Text("Quitar filtros") }
+                OutlinedButton(onClick = {
+                    franjaId = ""; categoriaId = ""; areaId = ""; busqueda = ""; tipoId = TipoCatalogo.TODAS.id
+                }) { Text("Quitar filtros") }
             }
 
             actividades.isEmpty() -> EstadoVacio(
@@ -219,27 +282,32 @@ fun CatalogoScreen(onProgramacion: () -> Unit = {}, onVerUbicacion: (ActividadCa
                 texto = "Las actividades publicadas aparecerán aquí."
             )
 
-            else -> LazyColumn(
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
+            // Rejilla de 2 columnas en el teléfono (3 o más en tablet): se ve más actividad sin hacer scroll.
+            else -> LazyVerticalGrid(
+                columns = GridCells.Adaptive(minSize = 160.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 20.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 // US-80 T3: primero lo que te interesa.
                 if (secciones.paraTi.isNotEmpty()) {
-                    item(key = "para-ti") { EncabezadoParaTi(secciones.paraTi.size, resultado.intereses) }
-                    itemsIndexed(secciones.paraTi, key = { _, a -> "pt-" + a.id }) { i, actividad ->
-                        Box(Modifier.aparecer(i)) { TarjetaActividad(actividad) { seleccionada = actividad } }
+                    item(key = "para-ti", span = { GridItemSpan(maxLineSpan) }) {
+                        EncabezadoParaTi(secciones.paraTi.size, resultado.intereses)
                     }
-                    if (secciones.resto.isNotEmpty()) item(key = "mas") {
+                    itemsIndexed(secciones.paraTi, key = { _, a -> "pt-" + a.id }) { i, actividad ->
+                        Box(Modifier.aparecer(i % 6)) { TarjetaActividad(actividad) { seleccionada = actividad } }
+                    }
+                    if (secciones.resto.isNotEmpty()) item(key = "mas", span = { GridItemSpan(maxLineSpan) }) {
                         Text("Más actividades", style = MaterialTheme.typography.titleMedium, color = VynkNavy,
-                            modifier = Modifier.padding(top = 10.dp))
+                            fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 10.dp))
                     }
                 }
                 grupos.forEach { grupo ->
-                    item(key = "dia-${grupo.fecha}") {
+                    item(key = "dia-${grupo.fecha}", span = { GridItemSpan(maxLineSpan) }) {
                         EncabezadoDia(nombreDia(grupo.fecha), cantidad(grupo.items.size, "actividad", "actividades"))
                     }
                     itemsIndexed(grupo.items, key = { _, a -> a.id }) { i, actividad ->
-                        Box(Modifier.aparecer(i)) { TarjetaActividad(actividad) { seleccionada = actividad } }
+                        Box(Modifier.aparecer(i % 6)) { TarjetaActividad(actividad) { seleccionada = actividad } }
                     }
                 }
             }
@@ -255,7 +323,7 @@ fun CatalogoScreen(onProgramacion: () -> Unit = {}, onVerUbicacion: (ActividadCa
 @Composable
 fun InsigniaParaTi(modifier: Modifier = Modifier) {
     Row(
-        modifier.clip(RoundedCornerShape(50)).background(Brush.horizontalGradient(listOf(VynkSky, VynkBlue)))
+        modifier.clip(RoundedCornerShape(50)).background(Brush.horizontalGradient(listOf(VynkCelesteMarca, VynkAzulMarca)))
             .padding(horizontal = 10.dp, vertical = 5.dp).semantics { contentDescription = "Para ti" },
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
@@ -268,7 +336,7 @@ fun InsigniaParaTi(modifier: Modifier = Modifier) {
 private fun EncabezadoParaTi(total: Int, intereses: List<String>) {
     Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Box(Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).background(Brush.linearGradient(listOf(VynkSky, VynkBlue))),
+        Box(Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).background(Brush.linearGradient(listOf(VynkCelesteMarca, VynkAzulMarca))),
             contentAlignment = Alignment.Center) {
             Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
         }
@@ -280,248 +348,77 @@ private fun EncabezadoParaTi(total: Int, intereses: List<String>) {
     }
 }
 
-/** US-80 T2: elegir el orden del catálogo. */
-@Composable
-private fun SelectorOrden(porFecha: Boolean, onCambiar: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Orden", style = MaterialTheme.typography.labelMedium, color = VynkMuted)
-        listOf(false to "Para ti primero", true to "Por fecha").forEach { (valor, texto) ->
-            val activo = porFecha == valor
-            Text(texto, style = MaterialTheme.typography.labelLarge,
-                color = if (activo) Color.White else VynkNavy,
-                modifier = Modifier.clip(RoundedCornerShape(50))
-                    .background(if (activo) VynkNavy else Color.White)
-                    .border(1.dp, if (activo) VynkNavy else VynkLine, RoundedCornerShape(50))
-                    .presionable { onCambiar(valor) }
-                    .padding(horizontal = 12.dp, vertical = 7.dp))
-        }
-    }
-}
-
+/**
+ * Tarjeta de la rejilla (misma información que la tarjeta de la web): portada con la fecha y la hora, área con su
+ * color, nombre en 2 líneas, lugar y cupos. Todas miden lo mismo para que la rejilla quede pareja. Competencia y
+ * «Para ti» van como íconos sobre la foto (menos texto). El detalle completo se abre al tocarla.
+ */
 @Composable
 private fun TarjetaActividad(a: ActividadCatalogo, onClick: () -> Unit) {
-    val categoria = estiloCategoria(id = a.categoriaId)
     val cupos = estadoCupos(a.cupos)
-    val descripcion = a.descripcion.takeIf { it.isNotBlank() && it != "null" }
     val area = colorArea(a.areaTecsup)
-    val contexto = LocalContext.current
+    val forma = RoundedCornerShape(16.dp)
+    val categoria = estiloCategoria(id = a.categoriaId)
+    val fecha = diaYMes(a.fecha)
 
-    Card(
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        shape = RoundedCornerShape(22.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        modifier = Modifier.fillMaxWidth().sombraSuave(RoundedCornerShape(22.dp), 8.dp).presionable(onClick = onClick)
+    Column(
+        Modifier.fillMaxWidth().sombraSuave(forma, 3.dp).clip(forma).background(VynkSurface)
+            .border(1.dp, VynkLine, forma).presionable(onClick = onClick)
     ) {
-        Box(Modifier.fillMaxWidth()) {
-            if (a.portadaUrl.isNotBlank()) ImagenPortadaCatalogo(a.portadaUrl, a.nombre, portadaTematica(a))
+        Box(Modifier.fillMaxWidth().height(112.dp)) {
+            if (a.portadaUrl.isNotBlank()) ImagenPortadaCatalogo(a.portadaUrl, a.nombre, portadaTematica(a), alto = 112.dp)
             else Image(painter = painterResource(id = portadaTematica(a)), contentDescription = null,
-                contentScale = ContentScale.Crop, modifier = Modifier.fillMaxWidth().height(158.dp))
-            // Velo inferior para que la hora se lea sobre cualquier portada.
-            Box(Modifier.matchParentSize().background(Brush.verticalGradient(0.55f to Color.Transparent, 1f to Color(0xCC0B2A5B))))
-            if (a.tipoActividad == "competencia") Pildora("Competencia", Color.White, VynkNavy, Modifier.padding(10.dp))
-            if (a.paraTi) InsigniaParaTi(Modifier.align(Alignment.TopEnd).padding(10.dp))
-            Pildora(rangoHoras(a.horaInicio, a.horaFin), Color.White.copy(alpha = 0.92f), VynkNavy,
-                Modifier.align(Alignment.BottomStart).padding(10.dp))
-        }
-        Box(Modifier.fillMaxWidth().height(4.dp).background(area.fuerte))
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (a.portadaCreditoUrl.startsWith("https://commons.wikimedia.org/")) {
-                Text("Foto: ${a.portadaAutor} · ${a.portadaLicencia}", style = MaterialTheme.typography.labelSmall, color = VynkSubtle,
-                    modifier = Modifier.clickable { contexto.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(a.portadaCreditoUrl))) })
+                contentScale = ContentScale.Crop, modifier = Modifier.fillMaxWidth().height(112.dp))
+            Box(Modifier.matchParentSize().background(Brush.verticalGradient(0.5f to Color.Transparent, 1f to Color(0xCC071C3F))))
+            // Fecha como en la web: día grande y mes corto.
+            if (fecha != null) Column(
+                Modifier.align(Alignment.TopStart).padding(8.dp).clip(RoundedCornerShape(10.dp)).background(Color.White)
+                    .padding(horizontal = 8.dp, vertical = 3.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(fecha.first, color = VynkBrand, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold,
+                    lineHeight = 18.sp)
+                Text(fecha.second, color = VynkBrand, style = MaterialTheme.typography.labelSmall, lineHeight = 12.sp)
             }
+            Row(Modifier.align(Alignment.TopEnd).padding(8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (a.tipoActividad == "competencia") InsigniaIcono(Icons.Filled.EmojiEvents, "Competencia", VynkBrand)
+                if (a.paraTi) InsigniaIcono(Icons.Filled.AutoAwesome, "Para ti", VynkAzulMarca)
+            }
+            Row(
+                Modifier.align(Alignment.BottomStart).padding(horizontal = 10.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Icon(Icons.Filled.Schedule, contentDescription = null, tint = Color.White, modifier = Modifier.size(13.dp))
+                Text(rangoHoras(a.horaInicio, a.horaFin), color = Color.White, style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold, maxLines = 1)
+            }
+        }
+        Column(Modifier.padding(start = 12.dp, end = 12.dp, top = 9.dp, bottom = 11.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            // Área tal como llega del servidor; si no tiene, la categoría.
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (a.areaTecsup.isNotBlank()) EtiquetaArea(a.areaTecsup) else EtiquetaCategoria(categoria)
-                Spacer(Modifier.weight(1f))
-                Text(cupos.texto, style = MaterialTheme.typography.labelMedium, color = cupos.tono.color())
+                Box(Modifier.size(8.dp).clip(RoundedCornerShape(50)).background(if (a.areaTecsup.isNotBlank()) area.fuerte else VynkBlue))
+                Text(a.areaTecsup.ifBlank { categoria.nombre.ifBlank { "General" } }, style = MaterialTheme.typography.labelSmall,
+                    color = VynkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            Text(a.nombre, style = MaterialTheme.typography.titleMedium, color = VynkNavy)
-            if (a.paraTi && a.motivoParaTi.isNotBlank()) Row(verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = VynkSky, modifier = Modifier.size(14.dp))
-                Text(a.motivoParaTi, style = MaterialTheme.typography.labelMedium, color = VynkBlue)
+            Text(a.nombre, style = MaterialTheme.typography.titleSmall, color = VynkNavy, fontWeight = FontWeight.Bold,
+                minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Icon(Icons.Filled.Place, contentDescription = null, tint = VynkSubtle, modifier = Modifier.size(13.dp))
+                Text(a.ubicacion.ifBlank { "Lugar por confirmar" }, style = MaterialTheme.typography.bodySmall, color = VynkMuted,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            if (descripcion != null) Text(descripcion, style = MaterialTheme.typography.bodySmall, color = VynkMuted,
-                maxLines = 2, overflow = TextOverflow.Ellipsis)
-            HorizontalDivider(color = VynkLine, modifier = Modifier.padding(vertical = 2.dp))
-            DatoConIcono(Icons.Filled.Schedule, rangoHoras(a.horaInicio, a.horaFin))
-            // US-71 T02: el lugar en cada tarjeta, con su referencia si existe.
-            if (a.ubicacion.isNotBlank()) DatoConIcono(Icons.Filled.Place,
-                a.ubicacion + if (a.ubicacionReferencia.isNotBlank()) " · ${a.ubicacionReferencia}" else "")
+            Text(cupos.texto, style = MaterialTheme.typography.labelSmall, color = cupos.tono.color(), fontWeight = FontWeight.Bold,
+                maxLines = 1)
         }
     }
 }
 
-
-/** Muestra portadas publicadas. No se envía la clave de Gemini a Android. */
+/** Ícono redondo sobre la portada (competencia, «Para ti»): se entiende sin texto y lo lee el lector de pantalla. */
 @Composable
-fun ImagenPortadaCatalogo(url: String, nombre: String, respaldo: Int = R.drawable.vynk_actividades, alto: Dp = 158.dp) {
-    var foto by remember(url) { mutableStateOf<ImageBitmap?>(null) }
-    LaunchedEffect(url) {
-        if (!portadaRemotaSegura(url)) return@LaunchedEffect // solo https o el propio backend
-        foto = withContext(Dispatchers.IO) {
-            try {
-                val conexion = URL(url).openConnection() as HttpURLConnection
-                conexion.connectTimeout = 6500
-                conexion.readTimeout = 10000
-                try {
-                    if (conexion.responseCode !in 200..299) return@withContext null
-                    val options = BitmapFactory.Options().apply { inSampleSize = 2 }
-                    conexion.inputStream.use { BitmapFactory.decodeStream(it, null, options)?.asImageBitmap() }
-                } finally { conexion.disconnect() }
-            } catch (_: Exception) { null }
-        }
-    }
-    // US-71 T06: mientras carga, o si no se pudo descargar (sin red, enlace caído), se ve la ilustración local.
-    if (foto == null) {
-        Image(painter = painterResource(respaldo), contentDescription = "Ilustración de $nombre",
-            contentScale = ContentScale.Crop, modifier = Modifier.fillMaxWidth().height(alto))
-    } else {
-        Image(bitmap = foto!!, contentDescription = "Portada de $nombre",
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxWidth().height(alto)
-                .background(Color(0xFF123B5F)))
-    }
-}
-
-
-/** US-71 T05: ilustración local por área (o por tema) si la actividad no tiene portada o no se puede descargar. */
-internal fun portadaTematica(a: ActividadCatalogo): Int = when (respaldoPortada(a.nombre, a.areaTecsup, a.categoriaId)) {
-    RespaldoPortada.DEPORTES -> R.drawable.vynk_futbol
-    RespaldoPortada.QUIMICA -> R.drawable.vynk_quimica
-    RespaldoPortada.ELECTRONICA -> R.drawable.vynk_electronica
-    RespaldoPortada.MECANICA -> R.drawable.vynk_mecanica
-    RespaldoPortada.DIGITAL -> R.drawable.vynk_digital
-    RespaldoPortada.GESTION -> R.drawable.vynk_gestion
-    RespaldoPortada.GENERAL -> R.drawable.vynk_actividades
-}
-
-@Composable
-internal fun DialogoActividad(a: ActividadCatalogo, token: String, alCerrar: () -> Unit, onVerActividad: (ActividadCatalogo) -> Unit = {}, nota: String = "",
-                               onVerUbicacion: ((ActividadCatalogo) -> Unit)? = null) {
-    var consultando by remember(a.id) { mutableStateOf(true) }
-    var similares by remember(a.id) { mutableStateOf<List<ActividadCatalogo>>(emptyList()) }
-    var similaresError by remember(a.id) { mutableStateOf("") }
-    var cargandoSimilares by remember(a.id) { mutableStateOf(true) }
-    LaunchedEffect(a.id, token) {
-        cargandoSimilares = true
-        similaresError = ""
-        try { similares = CatalogoApi.similares(token, a.id) }
-        catch (e: CancellationException) { throw e }
-        catch (e: Exception) { similaresError = e.message ?: "No se pudieron consultar actividades similares." }
-        finally { cargandoSimilares = false }
-    }
-    var inscrito by remember(a.id) { mutableStateOf(false) }
-    var capitan by remember(a.id) { mutableStateOf(false) }
-    var procesando by remember(a.id) { mutableStateOf(false) }
-    var error by remember(a.id) { mutableStateOf("") }
-    var codigoPrivado by remember(a.id) { mutableStateOf("") }
-    // US-79: «No puedo asistir» abre las alternativas; tras cambiarse se muestra el resultado aquí.
-    var noPuedo by remember(a.id) { mutableStateOf(false) }
-    var resultadoCambio by remember(a.id) { mutableStateOf("") }
-    var nombreEquipo by remember(a.id) { mutableStateOf("") }
-    var modoEquipo by remember(a.id) { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
-    val esEquipos = a.tipoActividad == "competencia" && a.modalidad == "equipos"
-    val finalizada = a.estado == "finalizada"
-    LaunchedEffect(a.id, token) {
-        consultando = true
-        try {
-            val datos = InscripcionApi.estado(token, a.id)
-            inscrito = datos.optBoolean("inscrito", false)
-            capitan = datos.optBoolean("capitan", false)
-        } catch (e: Exception) { error = e.message.orEmpty() }
-        finally { consultando = false }
-    }
-    AlertDialog(
-        onDismissRequest = alCerrar,
-        title = { Text(a.nombre, color = Color(0xFF0B2A5B), fontWeight = FontWeight.ExtraBold) },
-        text = {
-            Column(Modifier.fillMaxWidth().heightIn(max = 430.dp).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (a.portadaUrl.isBlank()) Image(painterResource(portadaTematica(a)),
-                    contentDescription = "Ilustración de ${a.nombre}", contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxWidth().height(155.dp))
-                else ImagenPortadaCatalogo(a.portadaUrl, a.nombre, portadaTematica(a))
-                // Abierta desde una alerta de cambio (horario o lugar): el valor anterior y el nuevo, resaltados.
-                if (nota.isNotBlank()) Text(nota, color = Color(0xFF0B2A5B), fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.fillMaxWidth().background(Color(0xFFFFF4D6), RoundedCornerShape(10.dp)).padding(12.dp))
-                Text(a.descripcion, color = Color(0xFF49627D))
-                Text("Fecha: ${a.fecha} · ${a.horaInicio}", fontWeight = FontWeight.SemiBold)
-                Text("Lugar: ${a.ubicacion.ifBlank { "Por confirmar" }}")
-                if (a.ubicacionReferencia.isNotBlank()) Text("Cómo llegar: ${a.ubicacionReferencia}", color = Color(0xFF49627D))
-                if (onVerUbicacion != null) TextButton(onClick = { onVerUbicacion(a) }) {
-                    Icon(Icons.Filled.Place, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Text("  Ver ubicación")
-                }
-                Text("Encargado: ${a.organizador.ifBlank { "Tecsup" }}")
-                if (a.areaTecsup.isNotBlank()) Text("Área: ${a.areaTecsup}")
-                Text("Disponibles: ${a.cupos?.toString() ?: "Por confirmar"} ${if (esEquipos) "equipos" else "cupos"}")
-                if (a.reglas.isNotBlank()) Text("Reglas: ${a.reglas}")
-                HorizontalDivider(color = Color(0xFFDFEAF4))
-                Text("Actividades similares", color = Color(0xFF123C6A), fontWeight = FontWeight.Bold)
-                if (cargandoSimilares) Text("Buscando actividades relacionadas…", color = ColorGris)
-                if (similaresError.isNotBlank()) Text(similaresError, color = ColorGris)
-                if (!cargandoSimilares && similares.isEmpty() && similaresError.isBlank())
-                    Text("Por ahora no hay otras actividades similares disponibles.", color = ColorGris)
-                similares.forEach { otra ->
-                    OutlinedButton(onClick = { onVerActividad(otra) }, modifier = Modifier.fillMaxWidth()) {
-                        Text("${otra.nombre}  →", maxLines = 2)
-                    }
-                }
-                if (finalizada) Text("Esta competencia ya finalizó. No admite inscripciones nuevas.",
-                    color = Color(0xFF255A87), fontWeight = FontWeight.Bold)
-                if (esEquipos && !inscrito && !finalizada) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        TextButton(onClick = { modoEquipo = false }) {
-                            if (!modoEquipo) Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Text(if (!modoEquipo) " Crear equipo" else "Crear equipo")
-                        }
-                        TextButton(onClick = { modoEquipo = true }) {
-                            if (modoEquipo) Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Text(if (modoEquipo) " Unirme" else "Unirme")
-                        }
-                    }
-                    OutlinedTextField(value = nombreEquipo, onValueChange = { nombreEquipo = it },
-                        label = { Text(if (modoEquipo) "Código privado del equipo" else "Nombre del equipo") },
-                        modifier = Modifier.fillMaxWidth(), singleLine = true)
-                }
-                if (inscrito && capitan && esEquipos)
-                    Text("Atención: cancelar como capitán retirará a tu equipo completo de esta competencia.",
-                        color = Color(0xFF954B1B), fontWeight = FontWeight.Bold)
-                if (inscrito && !finalizada && !consultando) BotonNoPuedoAsistir(onClick = { noPuedo = true })
-                if (resultadoCambio.isNotBlank()) Text(resultadoCambio, color = Color(0xFF12805C), fontWeight = FontWeight.SemiBold)
-                if (codigoPrivado.isNotBlank()) Text("Código del equipo: $codigoPrivado · Compártelo con tus integrantes.",
-                    color = Color(0xFF0F5D9B), fontWeight = FontWeight.Bold)
-                if (error.isNotBlank()) Text(error, color = Color(0xFFB92F39))
-            }
-        },
-        confirmButton = {
-            Button(enabled = !finalizada && !consultando && !procesando && (inscrito || !esEquipos || nombreEquipo.length >= 3),
-                onClick = {
-                    procesando = true; error = ""
-                    scope.launch {
-                        try {
-                            val r = if (inscrito) InscripcionApi.cancelar(token, a.id)
-                                else if (esEquipos && modoEquipo) InscripcionApi.unirse(token, a.id, nombreEquipo)
-                                else InscripcionApi.inscribir(token, a.id, if (esEquipos) nombreEquipo else "")
-                            codigoPrivado = r.optString("codigoEquipo")
-                            inscrito = !inscrito
-                            CambiosAgenda.avisar() // la agenda y la programación se actualizan solas
-                        } catch (e: Exception) { error = e.message.orEmpty() }
-                        finally { procesando = false }
-                    }
-                }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF164F94))) {
-                Text(if (procesando) "Procesando…" else if (inscrito) "Cancelar inscripción" else "Inscribirme")
-            }
-        },
-        dismissButton = { TextButton(onClick = alCerrar) { Text("Cerrar") } },
-        containerColor = Color.White, shape = RoundedCornerShape(19.dp)
-    )
-    if (noPuedo) HojaNoPuedoAsistir(a.id, a.nombre, token, onCerrar = { noPuedo = false }, onCambiado = { mensaje ->
-        noPuedo = false
-        resultadoCambio = mensaje
-        // Si la cancelación falló, el estado real se vuelve a consultar al abrir de nuevo el detalle.
-        if (mensaje.startsWith("Listo")) inscrito = false
-    })
+private fun InsigniaIcono(icono: androidx.compose.ui.graphics.vector.ImageVector, descripcion: String, fondo: Color) {
+    Box(
+        Modifier.size(26.dp).clip(RoundedCornerShape(50)).background(fondo).border(1.dp, Color.White.copy(alpha = 0.5f), RoundedCornerShape(50))
+            .semantics { contentDescription = descripcion },
+        contentAlignment = Alignment.Center
+    ) { Icon(icono, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp)) }
 }

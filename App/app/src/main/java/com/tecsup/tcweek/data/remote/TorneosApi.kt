@@ -12,7 +12,9 @@ data class PartidoTorneo(
     val id: String, val ronda: Int, val posicion: Int, val nombreRonda: String,
     val a: String?, val b: String?, val estado: String, val descanso: Boolean,
     val fecha: String, val hora: String, val lugar: String, val ganador: String?,
-    val provisional: Boolean, val resultado: ResultadoTorneo?
+    val provisional: Boolean, val resultado: ResultadoTorneo?,
+    /** Partido por el 3.er puesto (va en la última ronda, junto a la final). */
+    val tercerPuesto: Boolean = false
 )
 
 /** Un equipo (o alumno) del torneo, con su área y el departamento al que pertenece. */
@@ -21,7 +23,9 @@ data class EquipoTorneo(val id: String, val nombre: String, val area: String, va
 data class Torneo(
     val id: String, val tipo: String, val deporte: String, val modoResultado: String, val estado: String,
     val participantes: List<String>, val campeon: String?, val subcampeon: String?, val partidos: List<PartidoTorneo>,
-    val equipos: Map<String, EquipoTorneo> = emptyMap()
+    val equipos: Map<String, EquipoTorneo> = emptyMap(),
+    /** false mientras la organización no valida el resultado de la final. */
+    val campeonValidado: Boolean = true
 )
 
 /** T&C ARENA y Karadúo: consulta de solo lectura. Los torneos los administra el panel, nunca el teléfono. */
@@ -34,7 +38,7 @@ object TorneosApi {
             conexion.readTimeout = 12000
             conexion.setRequestProperty("Authorization", "Bearer $token")
             conexion.setRequestProperty("Accept", "application/json")
-            if (conexion.responseCode !in 200..299) throw IllegalStateException("No se pudieron consultar los torneos (HTTP ${conexion.responseCode}).")
+            if (conexion.responseCode !in 200..299) throw IllegalStateException(mensajeHttp("No se pudieron consultar los torneos", conexion.responseCode))
             leer(conexion.inputStream.bufferedReader().use { it.readText() })
         } finally { conexion.disconnect() }
     }
@@ -61,6 +65,7 @@ object TorneosApi {
                 modoResultado = t.optString("modoResultado"), estado = t.optString("estado"),
                 participantes = if (porEquipo) equipos.keys.toList() else (0 until (participantes?.length() ?: 0)).map { participantes!!.getString(it) },
                 campeon = t.texto(if (porEquipo) "campeonId" else "campeon"), subcampeon = t.texto(if (porEquipo) "subcampeonId" else "subcampeon"),
+                campeonValidado = t.optBoolean("campeonValidado", true),
                 partidos = (0 until (ps?.length() ?: 0)).map { j ->
                     val p = ps!!.getJSONObject(j)
                     val r = p.optJSONObject("resultado")
@@ -70,7 +75,8 @@ object TorneosApi {
                         estado = p.optString("estado"), descanso = p.optBoolean("descanso"),
                         fecha = p.optString("fecha"), hora = p.optString("hora"), lugar = p.optString("lugar"),
                         ganador = p.texto(if (porEquipo) "ganadorId" else "ganador"), provisional = p.optBoolean("provisional"),
-                        resultado = r?.let { ResultadoTorneo(it.optString("modo"), it.entero("a"), it.entero("b"), it.entero("setsA"), it.entero("setsB"), it.texto("ganadorPenales")) }
+                        resultado = r?.let { ResultadoTorneo(it.optString("modo"), it.entero("a"), it.entero("b"), it.entero("setsA"), it.entero("setsB"), it.texto("ganadorPenales")) },
+                        tercerPuesto = p.optBoolean("tercerPuesto", false)
                     )
                 }
             )

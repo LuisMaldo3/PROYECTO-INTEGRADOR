@@ -39,6 +39,12 @@ public class RecomendacionesController {
         return ResponseEntity.noContent().build();
     }
 
+    /** Por qué aparece o no cada actividad publicada en «Para ti» (para revisar eventos nuevos del administrador). */
+    @GetMapping("/diagnostico")
+    public Map<String, Object> diagnostico(@AuthenticationPrincipal Jwt jwt) {
+        return sugerencias.diagnostico(usuario(jwt));
+    }
+
     @GetMapping
     public Map<String, Object> listar(@AuthenticationPrincipal Jwt jwt) {
         return sugerencias.generar(usuario(jwt));

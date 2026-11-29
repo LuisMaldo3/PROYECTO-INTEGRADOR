@@ -38,7 +38,7 @@ object DispositivosApi {
                 if (codigo !in 200..299) {
                     throw IllegalStateException(
                         if (codigo == 401) "Tu sesión expiró. Vuelve a ingresar."
-                        else "No se pudo registrar el celular para los recordatorios (HTTP $codigo)."
+                        else mensajeHttp("No se pudo registrar el celular para los recordatorios", codigo)
                     )
                 }
             } finally {

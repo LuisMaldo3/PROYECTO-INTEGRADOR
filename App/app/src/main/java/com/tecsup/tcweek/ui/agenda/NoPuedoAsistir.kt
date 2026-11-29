@@ -1,5 +1,7 @@
 package com.tecsup.tcweek.ui.agenda
 
+import com.tecsup.tcweek.data.remote.mensajeAmigable
+
 import com.tecsup.tcweek.ui.catalog.estiloCategoria
 import com.tecsup.tcweek.ui.catalog.nombreDia
 import com.tecsup.tcweek.ui.home.ActividadDeAviso
@@ -31,6 +33,7 @@ import androidx.compose.material.icons.filled.EventBusy
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -85,6 +88,9 @@ import com.tecsup.tcweek.ui.theme.VynkWarn
 import com.tecsup.tcweek.ui.theme.VynkWarnSoft
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import com.tecsup.tcweek.ui.theme.VynkSobreTinta
+import com.tecsup.tcweek.ui.theme.VynkSurface
+import com.tecsup.tcweek.ui.theme.VynkSurface2
 
 /** Botón «No puedo asistir» (US-79 T2) para el detalle y la agenda. */
 @Composable
@@ -126,7 +132,7 @@ fun HojaNoPuedoAsistir(actividadId: String, nombre: String, token: String, onCer
         error = null
         try { datos = AlternativasAsistenciaApi.cargar(token, actividadId, motivo) }
         catch (e: CancellationException) { throw e }
-        catch (e: Exception) { error = e.message ?: "No se pudieron buscar alternativas." }
+        catch (e: Exception) { error = mensajeAmigable(e, "No se pudieron buscar alternativas.") }
         finally { cargando = false }
     }
 
@@ -166,7 +172,7 @@ fun HojaNoPuedoAsistir(actividadId: String, nombre: String, token: String, onCer
                     Text(error.orEmpty(), color = VynkError, style = MaterialTheme.typography.bodyMedium)
                     Button(onClick = { recarga++ }, shape = RoundedCornerShape(12.dp)) { Text("Reintentar") }
                 }
-                d != null && d.alternativas.isEmpty() -> Surface(color = Color.White, shape = RoundedCornerShape(18.dp),
+                d != null && d.alternativas.isEmpty() -> Surface(color = VynkSurface, shape = RoundedCornerShape(18.dp),
                     border = BorderStroke(1.dp, VynkLine)) {
                     Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text("No encontramos alternativas", color = VynkNavy, fontWeight = FontWeight.Bold)
@@ -223,7 +229,7 @@ fun HojaNoPuedoAsistir(actividadId: String, nombre: String, token: String, onCer
                             cambiando = false
                         }
                     }) {
-                    if (cambiando) CircularProgressIndicator(Modifier.size(16.dp), color = Color.White, strokeWidth = 2.dp)
+                    if (cambiando) CircularProgressIndicator(Modifier.size(16.dp), color = LocalContentColor.current, strokeWidth = 2.dp)
                     else Text("Cambiarme", fontWeight = FontWeight.Bold)
                 }
             },
@@ -234,8 +240,8 @@ fun HojaNoPuedoAsistir(actividadId: String, nombre: String, token: String, onCer
 
 @Composable
 private fun ChipMotivo(texto: String, activo: Boolean, enabled: Boolean, onClick: () -> Unit) {
-    val fondo by animateColorAsState(if (activo) VynkNavy else Color.White, label = "fondo")
-    val color by animateColorAsState(if (activo) Color.White else VynkNavy, label = "texto")
+    val fondo by animateColorAsState(if (activo) VynkNavy else VynkSurface, label = "fondo")
+    val color by animateColorAsState(if (activo) VynkSobreTinta else VynkNavy, label = "texto")
     Surface(color = fondo, shape = RoundedCornerShape(50), border = if (activo) null else BorderStroke(1.dp, VynkLine),
         modifier = Modifier.presionable(enabled = enabled, onClick = onClick)) {
         Text(texto, color = color, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelLarge,
@@ -252,7 +258,7 @@ private fun TarjetaAlternativa(
     val a = alt.actividad
     val forma = RoundedCornerShape(20.dp)
     Column(
-        modifier.fillMaxWidth().sombraSuave(forma, 6.dp).clip(forma).background(Color.White)
+        modifier.fillMaxWidth().sombraSuave(forma, 6.dp).clip(forma).background(VynkSurface)
             .border(1.dp, VynkLine.copy(alpha = 0.7f), forma).presionable(onClick = onDetalle).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(9.dp)
     ) {
@@ -274,14 +280,14 @@ private fun TarjetaAlternativa(
                     e.startsWith("Misma") -> VynkBlueSoft to VynkBlue
                     e.startsWith("Queda") -> VynkWarnSoft to VynkWarn
                     e == "Hoy" || e.startsWith("Hoy") || e.startsWith("Mañana") -> VynkOkSoft to VynkOk
-                    else -> Color(0xFFEFF2F7) to VynkMuted
+                    else -> VynkSurface2 to VynkMuted
                 }
                 Text(e, color = color, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelSmall,
                     modifier = Modifier.clip(RoundedCornerShape(50)).background(fondo).padding(horizontal = 10.dp, vertical = 5.dp))
             }
         }
         Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
-            .background(Brush.horizontalGradient(listOf(VynkBlueSoft, Color(0xFFF1F7FF)))).padding(12.dp)) {
+            .background(Brush.horizontalGradient(listOf(VynkBlueSoft, VynkSurface2))).padding(12.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(Icons.Filled.AutoAwesome, null, tint = VynkBlue, modifier = Modifier.size(16.dp))
                 Text(alt.motivo, color = VynkNavy, style = MaterialTheme.typography.bodySmall)

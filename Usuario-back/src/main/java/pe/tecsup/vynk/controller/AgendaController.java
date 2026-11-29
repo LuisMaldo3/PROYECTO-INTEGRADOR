@@ -42,7 +42,11 @@ public class AgendaController {
                 sincronizadas.sinEquipo().stream().map(Inscripcion::getActividadId).toList());
         // La inscripción guarda el identificador del lugar: se responde con su nombre (sin guardarlo).
         Map<String, String> lugares = todas.isEmpty() ? Map.of() : ubicaciones.cargar();
-        for (Inscripcion i : todas.values()) i.setUbicacion(NombresUbicacion.nombre(lugares, i.getUbicacion()));
+        Map<String, String> categorias = todas.isEmpty() ? Map.of() : ubicaciones.cargar("categorias");
+        for (Inscripcion i : todas.values()) {
+            i.setUbicacion(NombresUbicacion.nombre(lugares, i.getUbicacion()));
+            i.setCategoria(NombresUbicacion.nombreCategoria(categorias, i.getCategoria()));
+        }
         // Solo inscripciones vigentes: las de actividades canceladas pasan a «cancelada» y salen de la agenda.
         return todas.values().stream()
             .sorted(Comparator.comparing((Inscripcion i) -> i.getFecha() == null ? "" : i.getFecha())

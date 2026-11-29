@@ -1,4 +1,6 @@
 import { API_URL } from '../config.js'
+import { leerJson } from './leerJson.js'
+import { mensajeHttp } from './errores.js'
 
 /** Recupera alternativas publicadas y compatibles para un cruce real del estudiante. */
 export async function obtenerAlternativasCruce(token, cruceId, signal) {
@@ -16,9 +18,9 @@ export async function obtenerAlternativasCruce(token, cruceId, signal) {
   if (!respuesta.ok) {
     if (respuesta.status === 401) throw new Error('Tu sesión expiró. Inicia sesión otra vez.')
     if (respuesta.status === 404) throw new Error('Este cruce ya no está disponible. Actualiza tu agenda.')
-    throw new Error(`No pudimos cargar alternativas (HTTP ${respuesta.status}).`)
+    throw new Error(mensajeHttp('No pudimos cargar alternativas', respuesta.status))
   }
-  const datos = await respuesta.json()
+  const datos = await leerJson(respuesta)
   return { alternativas: Array.isArray(datos?.alternativas) ? datos.alternativas : [],
     aviso: typeof datos?.aviso === 'string' ? datos.aviso : '' }
 }

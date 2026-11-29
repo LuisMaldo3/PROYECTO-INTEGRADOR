@@ -35,7 +35,7 @@ class TablaDeUbicacionesTests(SimpleTestCase):
     def test_crea_las_ubicaciones_de_la_tc_week(self):
         coleccion = tablas.Coleccion()
         self.assertEqual(preparar_ubicaciones(coleccion), len(UBICACIONES_INICIALES))
-        self.assertEqual({d["_id"] for d in coleccion.docs}, {"auditorio", "patio-central", "polideportivo"})
+        self.assertEqual({d["_id"] for d in coleccion.docs}, {"patio-central", "auditorio", "cancha-a", "cancha-b", "cancha-c"})
         self.assertIn({"_id": "patio-central", "nombre": "Patio central"}, coleccion.docs)
 
     def test_ids_y_nombres_no_se_repiten(self):
@@ -113,7 +113,7 @@ class UbicacionDeUnaActividadTests(SimpleTestCase):
 
     def test_una_ubicacion_mala_no_tapa_los_otros_errores(self):
         errores = json.loads(self._post({"ubicacionId": "x"}).content)["errores"]
-        self.assertEqual(sorted(errores), ["categoriaId", "descripcion", "fecha", "horaInicio", "nombre", "ubicacionId"])
+        self.assertEqual(sorted(errores), ["categoriaId", "descripcion", "fecha", "horaInicio", "maximoParticipantes", "nombre", "organizadorId", "ubicacionId"])
 
     def test_se_quitan_espacios_del_id(self):
         self.assertEqual(self._post({**VALIDA, "ubicacionId": "  auditorio "}).status_code, 201)

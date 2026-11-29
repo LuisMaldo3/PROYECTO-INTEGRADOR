@@ -1,5 +1,14 @@
 package com.tecsup.tcweek.ui.agenda
 
+import com.tecsup.tcweek.data.remote.mensajeAmigable
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.border
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Schedule
+import com.tecsup.tcweek.ui.components.presionable
+import com.tecsup.tcweek.ui.components.CabeceraColor
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -53,9 +62,26 @@ import com.tecsup.tcweek.data.repository.SesionGuardada
 import com.tecsup.tcweek.data.remote.SugerenciasLibres
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import com.tecsup.tcweek.ui.theme.VynkBackground
+import com.tecsup.tcweek.ui.theme.VynkBlueSoft
+import com.tecsup.tcweek.ui.theme.VynkError
+import com.tecsup.tcweek.ui.theme.VynkLine
+import com.tecsup.tcweek.ui.theme.VynkMuted
+import com.tecsup.tcweek.ui.theme.VynkOk
+import com.tecsup.tcweek.ui.theme.VynkSurface
+import com.tecsup.tcweek.ui.theme.VynkWarn
+import com.tecsup.tcweek.ui.theme.VynkSobreMarca
+import com.tecsup.tcweek.ui.theme.VynkBlue
+import com.tecsup.tcweek.ui.theme.VynkBrand
+import com.tecsup.tcweek.ui.theme.VynkNavy
+import com.tecsup.tcweek.ui.theme.VynkSobreTinta
+import com.tecsup.tcweek.ui.theme.ColorSeccion
+import com.tecsup.tcweek.ui.theme.VynkLineStrong
+import com.tecsup.tcweek.ui.theme.VynkOkSoft
+import com.tecsup.tcweek.ui.theme.VynkSubtle
 
-private val azulHueco = Color(0xFF165BBB)
-private val marinoHueco = Color(0xFF102A56)
+private val azulHueco get() = VynkBlue
+private val marinoHueco get() = VynkNavy
 private val diasHueco = listOf("Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo")
 
 @Composable
@@ -80,14 +106,14 @@ fun HorarioLibreScreen(onVolver: () -> Unit) {
             bloques = r.bloques
             confirmado = r.confirmado
         } catch (e: CancellationException) { throw e }
-          catch (e: Exception) { error = e.message.orEmpty() }
+          catch (e: Exception) { error = mensajeAmigable(e) }
         finally { cargando = false }
     }
     LaunchedEffect(token, confirmado, pendiente, recarga) {
         if (confirmado && !pendiente && token.isNotBlank()) {
             try { resultado = DisponibilidadApi.sugerencias(token) }
             catch (e: CancellationException) { throw e }
-            catch (e: Exception) { error = e.message.orEmpty() }
+            catch (e: Exception) { error = mensajeAmigable(e) }
         }
     }
     val selector = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
@@ -97,7 +123,7 @@ fun HorarioLibreScreen(onVolver: () -> Unit) {
                 val r = DisponibilidadApi.interpretar(context, token, uri)
                 bloques = r.bloques; avisos = r.avisos; pendiente = true; resultado = null
             } catch (e: CancellationException) { throw e }
-            catch (e: Exception) { error = e.message.orEmpty() }
+            catch (e: Exception) { error = mensajeAmigable(e) }
             finally { operando = false }
         }
     }
@@ -107,45 +133,51 @@ fun HorarioLibreScreen(onVolver: () -> Unit) {
     }
 
     Column(Modifier.fillMaxSize().background(com.tecsup.tcweek.ui.theme.VynkBackground)) {
-        Row(Modifier.fillMaxWidth().background(Color.White).padding(12.dp)) {
-            IconButton(onClick = onVolver) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver") }
-            Column(Modifier.weight(1f)) {
-                Text("Mis horas libres", color = marinoHueco, fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.titleLarge)
-                Text("Horario leído con Gemini · revisa y confirma", style = MaterialTheme.typography.bodySmall)
-            }
-        }
+        CabeceraColor(
+            titulo = "Mis horas libres",
+            subtitulo = if (confirmado && !pendiente) "Horario confirmado" else "Sube tu horario y confírmalo",
+            icono = Icons.Filled.Schedule,
+            color = com.tecsup.tcweek.ui.theme.ColorSeccion.AGENDA,
+            acciones = {
+                IconButton(onClick = onVolver) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver", tint = Color.White) }
+            },
+            extra = { PasosHorario(paso = when { confirmado && !pendiente -> 3; bloques.isNotEmpty() -> 2; else -> 1 }) }
+        )
         LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
             item {
-                Card(colors = CardDefaults.cardColors(containerColor = marinoHueco), shape = RoundedCornerShape(18.dp)) {
-                    Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Icon(Icons.Filled.AutoAwesome, null, tint = Color(0xFFB4D6FF))
-                        Text("Dale espacio a tus intereses", fontWeight = FontWeight.ExtraBold, color = Color.White, style = MaterialTheme.typography.titleLarge)
-                        Text("Sube una foto de tus clases, corrige los datos y descubre actividades que caben entre tus ocupaciones.", color = Color(0xFFE8F0FD))
+                // Zona para subir la foto: grande y clara, con lo que acepta debajo.
+                Column(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(VynkSurface)
+                        .border(1.5.dp, VynkLineStrong, RoundedCornerShape(20.dp))
+                        .presionable(enabled = !operando && !cargando) { selector.launch("image/*") }
+                        .padding(vertical = 22.dp, horizontal = 16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Box(Modifier.size(52.dp).clip(RoundedCornerShape(16.dp)).background(VynkBlueSoft), contentAlignment = Alignment.Center) {
+                        if (operando) CircularProgressIndicator(Modifier.size(24.dp), color = azulHueco, strokeWidth = 2.dp)
+                        else Icon(Icons.Filled.CloudUpload, null, tint = azulHueco, modifier = Modifier.size(28.dp))
                     }
+                    Text(if (operando) "Leyendo tu horario…" else "Subir foto del horario", color = marinoHueco,
+                        fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
+                    Text("JPG, PNG o WEBP · Máximo 5 MB · La foto no se guarda", color = VynkSubtle, style = MaterialTheme.typography.bodySmall)
                 }
-            }
-            item {
-                Button(onClick = { selector.launch("image/*") }, enabled = !operando && !cargando, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = azulHueco)) {
-                    Icon(Icons.Filled.CloudUpload, null)
-                    Text(if (operando) "  Leyendo imagen…" else "  Subir foto del horario")
-                }
-                Text("JPG, PNG o WEBP · Máximo 5 MB · La foto no se almacena.", color = Color.Gray, style = MaterialTheme.typography.bodySmall)
-                if (cargando || operando) CircularProgressIndicator(color = azulHueco)
-                if (error.isNotBlank()) Text(error, color = Color(0xFFAF233D))
+                if (cargando) CircularProgressIndicator(color = azulHueco)
+                if (error.isNotBlank()) Text(error, color = VynkError)
                 avisos.forEach {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Icon(Icons.Filled.WarningAmber, contentDescription = null, tint = Color(0xFF986313), modifier = Modifier.size(16.dp))
-                        Text(it, color = Color(0xFF986313))
+                        Icon(Icons.Filled.WarningAmber, contentDescription = null, tint = VynkWarn, modifier = Modifier.size(16.dp))
+                        Text(it, color = VynkWarn)
                     }
                 }
             }
             item {
                 Text("Horario detectado", color = marinoHueco, fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.titleMedium)
-                Text(if (pendiente) "Corrige los bloques y confirma los cambios." else if (confirmado) "Horario confirmado" else "Todavía no has confirmado tu horario.", color = Color(0xFF637692))
+                Text(if (pendiente) "Corrige los bloques y confirma los cambios." else if (confirmado) "Horario confirmado" else "Todavía no has confirmado tu horario.", color = VynkMuted)
             }
             items(bloques.size) { i ->
                 val b = bloques[i]
-                Card(colors = CardDefaults.cardColors(containerColor = Color.White), border = BorderStroke(1.dp, Color(0xFFD9E5F6))) {
+                Card(colors = CardDefaults.cardColors(containerColor = VynkSurface), border = BorderStroke(1.dp, VynkLine),
+                    shape = RoundedCornerShape(16.dp)) {
                     Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         var expanded by remember { mutableStateOf(false) }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -176,11 +208,11 @@ fun HorarioLibreScreen(onVolver: () -> Unit) {
                             val guardado = DisponibilidadApi.guardar(token, bloques)
                             bloques = guardado.bloques; confirmado = guardado.confirmado; pendiente = false; recarga++
                         } catch (e: CancellationException) { throw e }
-                          catch (e: Exception) { error = e.message.orEmpty() }
+                          catch (e: Exception) { error = mensajeAmigable(e) }
                         finally { operando = false }
                     }
-                }, enabled = !operando && !cargando, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = azulHueco)) { Text("Confirmar y guardar horario") }
-                Text("Verifica los días y las horas. La IA puede interpretar mal la foto.", color = Color(0xFF667793), style = MaterialTheme.typography.bodySmall)
+                }, enabled = !operando && !cargando, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = azulHueco, contentColor = VynkSobreTinta)) { Text("Confirmar y guardar horario") }
+                Text("Verifica los días y las horas. La IA puede interpretar mal la foto.", color = VynkMuted, style = MaterialTheme.typography.bodySmall)
             }
             item {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -190,24 +222,50 @@ fun HorarioLibreScreen(onVolver: () -> Unit) {
                 if (!confirmado || pendiente) Text("Confirma tu horario para recibir recomendaciones.")
                 else {
                     OutlinedButton(onClick = { recarga++ }) { Text("Actualizar recomendaciones") }
-                    Text(resultado?.aviso ?: "Buscando actividades compatibles…", color = Color(0xFF65718E))
+                    Text(resultado?.aviso ?: "Buscando actividades compatibles…", color = VynkMuted)
                     Text(if (resultado?.origen == "ia") "Priorizadas con Gemini" else "Sugerencias por reglas, sin IA", color = azulHueco)
                 }
             }
             if (confirmado && !pendiente && resultado != null) {
                 if (resultado!!.actividades.isEmpty()) item { Text("Por ahora no hay actividades compatibles con tus huecos.") }
                 items(resultado!!.actividades, key = { it.id }) { item ->
-                    Card(colors = CardDefaults.cardColors(containerColor = Color.White), border = BorderStroke(1.dp, Color(0xFFDBE7F7))) {
-                        Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                            Text(item.nombre, fontWeight = FontWeight.ExtraBold, color = marinoHueco)
-                            Text("${item.fecha} · ${item.inicio} – ${item.fin}", color = azulHueco)
-                            Text("Hueco libre: ${item.huecoInicio} – ${item.huecoFin}", color = Color(0xFF1E6D51))
-                            if (item.motivo.isNotBlank()) Text(item.motivo, color = Color(0xFF506784))
+                    Card(colors = CardDefaults.cardColors(containerColor = VynkSurface), border = BorderStroke(1.dp, VynkLine),
+                        shape = RoundedCornerShape(18.dp)) {
+                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                com.tecsup.tcweek.ui.components.Pildora("${item.fecha} · ${item.inicio} – ${item.fin}", VynkBlueSoft, azulHueco)
+                                com.tecsup.tcweek.ui.components.Pildora("Libre ${item.huecoInicio}–${item.huecoFin}", VynkOkSoft, VynkOk)
+                            }
+                            Text(item.nombre, fontWeight = FontWeight.ExtraBold, color = marinoHueco, style = MaterialTheme.typography.titleSmall)
+                            if (item.motivo.isNotBlank()) Text(item.motivo, color = VynkMuted, style = MaterialTheme.typography.bodySmall)
                         }
                     }
                 }
             }
-            item { Text("Las sugerencias no realizan inscripciones automáticamente.", style = MaterialTheme.typography.bodySmall, color = Color.Gray) }
+            item { Text("Las sugerencias no realizan inscripciones automáticamente.", style = MaterialTheme.typography.bodySmall, color = VynkSubtle) }
+        }
+    }
+}
+
+
+/** Los tres pasos de «Mis horas libres» sobre la cabecera: el actual en blanco, los hechos con check. */
+@Composable
+private fun PasosHorario(paso: Int) {
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        listOf("Sube", "Revisa", "Descubre").forEachIndexed { i, nombre ->
+            val n = i + 1
+            val hecho = n < paso
+            val actual = n == paso
+            Row(
+                Modifier.clip(RoundedCornerShape(50)).background(if (actual) Color.White else Color.White.copy(alpha = 0.12f))
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                if (hecho) Icon(Icons.Filled.Check, null, tint = Color.White, modifier = Modifier.size(14.dp))
+                else Text("$n", color = if (actual) VynkBrand else Color.White, style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold)
+                Text(nombre, color = if (actual) VynkBrand else Color.White, style = MaterialTheme.typography.labelMedium)
+            }
         }
     }
 }

@@ -22,7 +22,7 @@ function ArmarTorneo({ token, competencia, onCreado }) {
   return (
     <div className="oc-bloque">
       <h3>Armar el torneo (eliminación directa)</h3>
-      <p className="oc-suave">Participan los cinco departamentos, como manda la T&C Week. Puedes sortear o pedirle a la IA una propuesta de cruces; tú decides.</p>
+      <p className="oc-suave">Con los cinco departamentos. Sortea los cruces o pide una propuesta a la IA.</p>
       <label className="oc-casilla"><input type="checkbox" checked={tercero} onChange={(e) => setTercero(e.target.checked)} /> Incluir partido por el tercer puesto</label>
       {error && <p className="ot-aviso ot-aviso--error" role="alert">{error}</p>}
       {propuesta && (
@@ -115,14 +115,14 @@ export default function OrganizadorCompetencias({ token }) {
       <div className="segmentos" role="group" aria-label="Competencia">{estado.competencias.map((c) => <button key={c.id} type="button" aria-pressed={c.id === comp.id} onClick={() => { setElegida(c.id); setPartidoId(null) }}>{c.nombre}{c.categoriaGenero ? ` · ${etiquetaCategoria(c.categoriaGenero)}` : ''}</button>)}</div>
       {torneo ? (<>
         <div className="torneo-est__resumen"><div><h2>{torneo.deporte}</h2><p>{torneo.participantes.length} participantes · {avance(torneo).jugados} de {avance(torneo).total} enfrentamientos jugados{torneo.pendientesDeValidar ? ` · ${torneo.pendientesDeValidar} por validar` : ''}</p></div></div>
-        <p className="torneo-est__intro">Toca un enfrentamiento para programarlo o registrar el marcador. El ganador avanza solo; el administrador valida y publica los resultados oficiales.</p>
+        <p className="torneo-est__intro">Toca un cruce para programarlo o anotar el marcador. Administración valida y publica los resultados.</p>
         <Campeon torneo={torneo} />
         <div className="torneo-est__cuerpo"><Llaves torneo={torneo} onElegir={(p) => setPartidoId(p.id)} seleccionadoId={partidoId} /></div>
         {partido && <PanelPartidoOrganizador key={partido.id} token={token} torneo={torneo} partido={partido} onActualizado={reemplazar} onCerrar={() => setPartidoId(null)} onSesionExpirada={() => setVersion((v) => v + 1)} />}
       </>) : usaHoja ? <Hoja key={comp.id} token={token} competencia={comp} /> : (
         <div className="oc-opciones">
           <ArmarTorneo key={comp.id} token={token} competencia={comp} onCreado={(t) => reemplazar(t)} />
-          <div className="oc-bloque"><h3>Gymkana o concurso por puntos</h3><p className="oc-suave">Si todos compiten a la vez en varias pruebas, anota el puntaje de cada prueba y el sistema arma el orden final.</p>
+          <div className="oc-bloque"><h3>Gymkana o concurso por puntos</h3><p className="oc-suave">Todos compiten en varias pruebas; anotas puntajes y se ordena solo.</p>
             <button type="button" className="ot-boton ot-boton--claro" onClick={() => setModo((m) => ({ ...m, [comp.id]: 'hoja' }))}>Usar hoja de puntajes</button></div>
         </div>)}
     </div>

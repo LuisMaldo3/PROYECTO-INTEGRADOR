@@ -1,5 +1,6 @@
 import { ADMIN_URL } from '../config'
 import { mensajeDeEstado } from './usuarios'
+import { leerJson } from './leerJson.js'
 
 /** Error al hablar con Admin-back. `estado` es el código HTTP (0 si no hubo conexión). */
 export class ApiError extends Error {
@@ -17,7 +18,7 @@ async function pedir(ruta, token) {
   } catch {
     throw new ApiError(0, 'No hay conexión con el servidor. Revisa que Admin-back esté encendido.')
   }
-  const datos = await respuesta.json().catch(() => null)
+  const datos = await leerJson(respuesta)
   if (!respuesta.ok) {
     const detalle = datos?.codigo ? `${datos.codigo}: ${datos.mensaje ?? ''}`.trim() : ''
     throw new ApiError(respuesta.status, mensajeDeEstado(respuesta.status, datos?.mensaje), detalle)

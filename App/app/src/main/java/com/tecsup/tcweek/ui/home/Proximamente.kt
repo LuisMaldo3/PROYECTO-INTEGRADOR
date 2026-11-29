@@ -1,5 +1,7 @@
 package com.tecsup.tcweek.ui.home
 
+import com.tecsup.tcweek.data.remote.mensajeAmigable
+
 import com.tecsup.tcweek.ui.catalog.rangoHoras
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -59,6 +61,9 @@ import com.tecsup.tcweek.ui.theme.VynkWarn
 import com.tecsup.tcweek.ui.theme.VynkWarnSoft
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import com.tecsup.tcweek.ui.theme.VynkSurface
+import com.tecsup.tcweek.ui.theme.VynkBrand
+import com.tecsup.tcweek.ui.theme.VynkCelesteMarca
 
 /**
  * US-72 T03: tarjeta «Próximamente» del Inicio: la actividad que empieza antes (con cuánto falta) y las dos siguientes.
@@ -87,7 +92,7 @@ fun TarjetaProximamente(token: String, omitir: String? = null) {
                     throw e
                 } catch (e: Exception) {
                     // Se conserva lo último que se mostró; si nunca cargó, se muestra el error.
-                    if (lista == null) error = e.message ?: "No se pudieron cargar las próximas actividades."
+                    if (lista == null) error = mensajeAmigable(e, "No se pudieron cargar las próximas actividades.")
                 }
                 ultimaCarga = ahora
             }
@@ -98,10 +103,7 @@ fun TarjetaProximamente(token: String, omitir: String? = null) {
     // La que ya se muestra en «Mi próxima actividad» no se repite aquí.
     val visibles = vigentes(lista.orEmpty(), ahora).filter { it.actividad.id != omitir }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Icon(Icons.Filled.AccessTime, contentDescription = null, tint = VynkSky, modifier = Modifier.size(18.dp))
-            Text("Próximamente", style = MaterialTheme.typography.titleMedium, color = VynkNavy)
-        }
+        com.tecsup.tcweek.ui.components.TituloSeccion("Empieza pronto en el campus")
         when {
             lista == null && error == null -> Text("Buscando lo que empieza pronto…", style = MaterialTheme.typography.bodySmall, color = VynkMuted)
             error != null -> Row(verticalAlignment = Alignment.CenterVertically) {
@@ -124,7 +126,7 @@ private fun Principal(p: ActividadProxima, ahora: Long) {
     val pronto = empiezaPronto(p.empiezaEn, ahora)
     val falta = textoFalta(p.empiezaEn, ahora)
     Card(
-        colors = CardDefaults.cardColors(containerColor = VynkNavy),
+        colors = CardDefaults.cardColors(containerColor = VynkBrand),
         shape = RoundedCornerShape(16.dp),
         modifier = Modifier.fillMaxWidth().sombraSuave(RoundedCornerShape(16.dp), 10.dp).presionable { AvisoPendiente.abrir(a.id) }
             .semantics { contentDescription = "Próxima actividad: ${a.nombre}. $falta" }
@@ -147,7 +149,7 @@ private fun Principal(p: ActividadProxima, ahora: Long) {
 @Composable
 private fun Dato(icono: androidx.compose.ui.graphics.vector.ImageVector, texto: String) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        Icon(icono, contentDescription = null, tint = VynkSky, modifier = Modifier.size(15.dp))
+        Icon(icono, contentDescription = null, tint = VynkCelesteMarca, modifier = Modifier.size(15.dp))
         Text(texto, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.9f), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
@@ -157,7 +159,7 @@ private fun Dato(icono: androidx.compose.ui.graphics.vector.ImageVector, texto: 
 private fun Siguiente(p: ActividadProxima, ahora: Long) {
     val a = p.actividad
     Card(
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = VynkSurface),
         shape = RoundedCornerShape(16.dp),
         modifier = Modifier.fillMaxWidth().sombraSuave(RoundedCornerShape(16.dp), 4.dp).presionable { AvisoPendiente.abrir(a.id) }
     ) {

@@ -11,6 +11,7 @@ export default function PantallaIntereses({ token, onSesionExpirada }) {
   const [datos, setDatos] = useState(null)
   const [cargando, setCargando] = useState(true)
   const [analizando, setAnalizando] = useState(false)
+  const [pidioIA, setPidioIA] = useState(false)
   const [error, setError] = useState('')
   const [busqueda, setBusqueda] = useState('')
   const [soloElegidos, setSoloElegidos] = useState(false)
@@ -34,6 +35,7 @@ export default function PantallaIntereses({ token, onSesionExpirada }) {
   const resumirConIA = async () => {
     if (analizando) return
     setAnalizando(true)
+    setPidioIA(true)
     setError('')
     try {
       const respuesta = await consultarIntereses(token, { conIA: true })
@@ -56,7 +58,7 @@ export default function PantallaIntereses({ token, onSesionExpirada }) {
       <header className="pagina__cabecera">
         <div>
           <h1>Intereses de los estudiantes</h1>
-          <p>Preferencias elegidas en VYNK: recuento real por categoría y resumen opcional con IA.</p>
+          <p>Intereses que eligieron los estudiantes, por categoría.</p>
         </div>
         <div className="pagina__acciones">
           <button type="button" className="boton boton--claro" disabled={cargando || analizando} onClick={() => setVersion((v) => v + 1)}>
@@ -69,21 +71,20 @@ export default function PantallaIntereses({ token, onSesionExpirada }) {
       </header>
 
       <dl className="cifras" aria-label="Totales de intereses">
-        <div><dt>Estudiantes activos</dt><dd>{totales?.estudiantesActivos ?? '—'}</dd></div>
-        <div><dt>Con intereses guardados</dt><dd>{totales?.conIntereses ?? '—'}</dd></div>
-        <div><dt>Sin intereses elegidos</dt><dd>{totales?.sinIntereses ?? '—'}</dd></div>
-        <div><dt>Selecciones registradas</dt><dd>{totales?.selecciones ?? '—'}</dd></div>
+        <div><dt><span className="cifra__icono" data-icono="usuarios" aria-hidden="true"><Icono nombre="usuarios" tam={16} /></span>Estudiantes activos</dt><dd>{totales?.estudiantesActivos ?? '—'}</dd></div>
+        <div><dt><span className="cifra__icono" data-icono="corazon" aria-hidden="true"><Icono nombre="corazon" tam={16} /></span>Con intereses guardados</dt><dd>{totales?.conIntereses ?? '—'}</dd></div>
+        <div><dt><span className="cifra__icono" data-icono="alerta" aria-hidden="true"><Icono nombre="alerta" tam={16} /></span>Sin intereses elegidos</dt><dd>{totales?.sinIntereses ?? '—'}</dd></div>
+        <div><dt><span className="cifra__icono" data-icono="corazon" aria-hidden="true"><Icono nombre="corazon" tam={16} /></span>Selecciones registradas</dt><dd>{totales?.selecciones ?? '—'}</dd></div>
       </dl>
 
       {error && <div className="aviso aviso--error" role="alert">{error} <button type="button" className="boton boton--chico" onClick={() => setVersion((v) => v + 1)}>Reintentar</button></div>}
       {cargando && !datos && <p className="cargando" role="status">Consultando intereses guardados en MongoDB…</p>}
 
       {datos && <>
-        <section className="tarjeta intereses-panel__analisis" aria-label="Interpretación de intereses">
-          <div className="intereses-panel__cabecera"><h2>Resumen de preferencias</h2><span>{datos.ia.estado === 'disponible' ? 'Generado con Gemini' : 'Datos registrados'}</span></div>
-          <p className="intereses-panel__resumen">{datos.ia.texto || datos.ia.mensaje || 'El gráfico se calcula sin IA.'}</p>
-          <small>El resumen de IA es orientativo. Se envían únicamente cifras agrupadas, no datos personales.</small>
-        </section>
+        {(datos.ia.texto || pidioIA) && <section className="tarjeta intereses-panel__analisis" aria-label="Resumen con IA">
+          <div className="intereses-panel__cabecera"><h2>Resumen con IA</h2><span>{datos.ia.estado === 'disponible' ? 'Generado con Gemini' : 'No disponible'}</span></div>
+          <p className="intereses-panel__resumen">{datos.ia.texto || datos.ia.mensaje || 'La IA no está disponible en este momento.'}</p>
+        </section>}
 
         <div className="intereses-panel__filtros filtros" role="search" aria-label="Filtrar intereses">
           <label className="buscador"><Icono nombre="buscar" tam={18} />
@@ -94,8 +95,7 @@ export default function PantallaIntereses({ token, onSesionExpirada }) {
 
         <section className="tarjeta intereses-panel__grafico" aria-label="Gráfico de intereses elegidos">
           <div className="intereses-panel__cabecera"><h2>Ranking de intereses</h2><span>{lista.length} categorías</span></div>
-          <p className="intereses-panel__criterio">{datos.criterio}</p>
-          {totales?.conIntereses === 0 ? <p className="intereses-panel__vacio">Todavía ningún estudiante activo ha elegido un interés válido. El gráfico aparecerá cuando existan preferencias guardadas.</p> : (
+          {totales?.conIntereses === 0 ? <div className="vacio vacio--tarjeta"><Icono nombre="corazon" tam={28} /><strong>Aún no hay intereses elegidos</strong><p>Cuando los estudiantes marquen sus intereses en la app, aparecerá aquí el ranking por categoría.</p></div> : (
             lista.length === 0 ? <p className="intereses-panel__vacio">No hay intereses que coincidan con tus filtros.</p> :
             <ol className="intereses-panel__lista">
               {lista.map((interes) => <li key={interes.id} className="intereses-panel__item">
@@ -111,7 +111,11 @@ export default function PantallaIntereses({ token, onSesionExpirada }) {
             </ol>
           )}
         </section>
-        <p className="intereses-panel__nota">{datos.aclaracion}{fechaValida ? ` · Actualizado: ${FECHA.format(fecha)}` : ''}</p>
+        <details className="nota-plegable">
+          <summary>¿Cómo se calcula?{fechaValida ? ` · Actualizado ${FECHA.format(fecha)}` : ''}</summary>
+          <p>{datos.criterio}</p>
+          <p>{datos.aclaracion}</p>
+        </details>
       </>}
     </section>
   )

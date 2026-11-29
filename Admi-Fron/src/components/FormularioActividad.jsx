@@ -169,6 +169,7 @@ export default function FormularioActividad({ token, categorias, ubicaciones = [
             <span className="campo__titulo">Hora de fin <small>opcional</small></span>
             <input type="time" value={valores.horaFin ?? ''} onChange={(e) => f.cambiar('horaFin', e.target.value)} {...campo('horaFin')} />
             {errores.horaFin && <span className="campo__error" role="alert">{errores.horaFin}</span>}
+            {!errores.horaFin && !valores.horaFin && <span className="campo__ayuda">Recomendada: sin hora de fin, VYNK calcula 2 horas para revisar cruces con el horario de los estudiantes.</span>}
           </label>
         </div>
 
@@ -180,7 +181,7 @@ export default function FormularioActividad({ token, categorias, ubicaciones = [
           </label>
           {valores.tipoActividad === 'competencia' && <label className="campo">Modalidad
             <select value={valores.modalidad || 'individual'} onChange={e => f.cambiar('modalidad', e.target.value)} {...campo('modalidad')}>
-              <option value="individual">Individual</option><option value="equipos">Por equipos</option>
+              <option value="individual">Individual</option><option value="equipos">Por equipos (los 5 departamentos)</option>
             </select>
           </label>}
           {valores.tipoActividad === 'competencia' && <label className="campo">Categoría
@@ -196,7 +197,7 @@ export default function FormularioActividad({ token, categorias, ubicaciones = [
             <textarea rows={3} maxLength={2000} value={valores.reglasCompetencia || ''} onChange={e => f.cambiar('reglasCompetencia', e.target.value)} {...campo('reglasCompetencia')} />
             {errores.reglasCompetencia && <span className="campo__error">{errores.reglasCompetencia}</span>}
           </label>
-          {valores.modalidad === 'equipos' && <label className="campo">Máximo de integrantes por equipo
+          {valores.modalidad === 'equipos' && <label className="campo">Máximo de estudiantes por departamento
             <input type="number" min="2" max="30" value={valores.maxIntegrantesEquipo || ''} onChange={e => f.cambiar('maxIntegrantesEquipo', e.target.value)} {...campo('maxIntegrantesEquipo')} />
             {errores.maxIntegrantesEquipo && <span className="campo__error">{errores.maxIntegrantesEquipo}</span>}
           </label>}
@@ -207,7 +208,7 @@ export default function FormularioActividad({ token, categorias, ubicaciones = [
           </label>
         </div>}
         <label className="campo">
-          {valores.tipoActividad === 'competencia' && valores.modalidad === 'equipos' ? 'Máximo de equipos' : 'Máximo de participantes'}
+          {valores.tipoActividad === 'competencia' && valores.modalidad === 'equipos' ? 'Máximo de estudiantes (total)' : 'Máximo de participantes'}
           <input type="number" min="1" step="1" value={valores.maximoParticipantes}
             onChange={(e) => f.cambiar('maximoParticipantes', e.target.value)}
             placeholder="Ej.: 30" {...campo('maximoParticipantes')} />

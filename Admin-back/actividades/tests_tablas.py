@@ -61,7 +61,7 @@ class PrepararTests(SimpleTestCase):
         self.assertEqual(preparar(categorias, Coleccion()), (len(CATEGORIAS_INICIALES), 0))
         self.assertEqual({d["_id"] for d in categorias.docs}, {i for i, _ in CATEGORIAS_INICIALES})
         self.assertIn({"_id": "deportes", "nombre": "Deportes"}, categorias.docs)
-        self.assertIn({"_id": "concurso-tc-week", "nombre": "Concurso T&C Week"}, categorias.docs)
+        self.assertIn({"_id": "concursos-academicos", "nombre": "Concursos académicos"}, categorias.docs)
 
     def test_los_ids_y_nombres_no_se_repiten(self):
         ids = [i for i, _ in CATEGORIAS_INICIALES]
@@ -70,11 +70,11 @@ class PrepararTests(SimpleTestCase):
         self.assertEqual(len(set(nombres)), len(nombres))
 
     def test_repetirlo_no_duplica_ni_pisa_nada(self):
-        categorias = Coleccion([{"_id": "actividad-cultural", "nombre": "Cultura y arte"}])
+        categorias = Coleccion([{"_id": "cultura-recreacion", "nombre": "Cultura y arte"}])
         preparar(categorias, Coleccion())
         self.assertEqual(preparar(categorias, Coleccion()), (0, 0))
         self.assertEqual(len(categorias.docs), len(CATEGORIAS_INICIALES))
-        self.assertEqual(categorias.find_one({"_id": "actividad-cultural"})["nombre"], "Cultura y arte")
+        self.assertEqual(categorias.find_one({"_id": "cultura-recreacion"})["nombre"], "Cultura y arte")
 
     def test_retira_las_categorias_viejas_que_nadie_usa(self):
         categorias = Coleccion([{"_id": "academico", "nombre": "Académico"}, {"_id": "cultura", "nombre": "Cultura"}, {"_id": "deportes", "nombre": "Deportes"}])

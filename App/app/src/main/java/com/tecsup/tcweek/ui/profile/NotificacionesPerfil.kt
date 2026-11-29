@@ -1,5 +1,7 @@
 package com.tecsup.tcweek.ui.profile
 
+import com.tecsup.tcweek.data.remote.mensajeAmigable
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -85,7 +87,7 @@ fun NotificacionesRecomendaciones(token: String) {
                                 throw e
                             } catch (e: Exception) {
                                 activas = anterior
-                                error = e.message ?: "No se pudo guardar. Intenta de nuevo."
+                                error = mensajeAmigable(e, "No se pudo guardar. Intenta de nuevo.")
                             } finally {
                                 guardando = false
                             }

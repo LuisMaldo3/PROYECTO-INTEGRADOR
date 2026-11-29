@@ -1,4 +1,6 @@
 import { API_URL } from '../config.js'
+import { leerJson } from './leerJson.js'
+import { mensajeHttp } from './errores.js'
 
 /** La agenda sugerida se calcula en el backend a partir de datos del alumno autenticado. */
 export async function obtenerAgendaSugerida(token, signal) {
@@ -17,9 +19,9 @@ export async function obtenerAgendaSugerida(token, signal) {
     if (respuesta.status === 401) throw new Error('Tu sesión expiró. Vuelve a iniciar sesión.')
     if (respuesta.status === 404) throw new Error('El backend aún no dispone del servicio de agenda sugerida.')
     if (respuesta.status === 503) throw new Error('La base de datos no está disponible. Inténtalo después.')
-    throw new Error(`No se pudo crear la agenda sugerida (HTTP ${respuesta.status}).`)
+    throw new Error(mensajeHttp('No se pudo crear la agenda sugerida', respuesta.status))
   }
-  const datos = await respuesta.json()
+  const datos = await leerJson(respuesta)
   return {
     origen: ['ia', 'reglas', 'sin_actividades'].includes(datos?.origen) ? datos.origen : 'reglas',
     aviso: typeof datos?.aviso === 'string' ? datos.aviso : '',

@@ -23,6 +23,10 @@ import org.springframework.web.server.ResponseStatusException;
 import pe.tecsup.vynk.repository.InscripcionRepository;
 import pe.tecsup.vynk.repository.UsuarioRepository;
 import pe.tecsup.vynk.service.OrganizadorAccessService;
+import pe.tecsup.vynk.service.Departamentos;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 
 @RestController
 @RequestMapping("/api/organizador/actividades/{actividadId}/inscritos")
@@ -40,7 +44,17 @@ public class OrganizadorInscritosController {
     public Map<String, Object> listar(@AuthenticationPrincipal Jwt jwt, @PathVariable String actividadId,
                                       @RequestParam(name = "buscar", defaultValue = "") String buscar) {
         Usuario responsable = acceso.exigirOrganizador(jwt);
-        var actividad = acceso.exigirActividadPropia(responsable, actividadId);
+        // El organizador principal ve a todos; el encargado de un departamento, solo a los de su departamento
+        // (y a los que aún no tienen equipo, para asignarlos).
+        org.bson.Document actividad;
+        String areaPropia = null;
+        try {
+            actividad = acceso.exigirActividadPropia(responsable, actividadId);
+        } catch (ResponseStatusException e) {
+            if (e.getStatusCode().value() != 404) throw e;
+            actividad = acceso.exigirActividadAsignada(responsable, actividadId);
+            areaPropia = acceso.areaCoordinador(actividad, responsable);
+        }
         if (buscar.length() > 100) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La búsqueda supera 100 caracteres");
         String filtro = normalizar(buscar.trim());
         var inscritos = inscripciones.findByActividadId(actividadId);
@@ -50,6 +64,9 @@ public class OrganizadorInscritosController {
             porAlumno.put(i.getEstudianteId(), i);
         for (var i : inscritos) {
             if (!"inscrita".equalsIgnoreCase(i.getEstado())) continue;
+            boolean deDepartamento = Departamentos.esDeDepartamento(i);
+            Departamentos.Departamento departamento = deDepartamento ? Departamentos.porId(i.getEquipoId()) : null;
+            if (areaPropia != null && (departamento == null || !areaPropia.equals(departamento.area()))) continue;
             var alumno = usuarios.findById(i.getEstudianteId());
             Map<String, Object> dato = new LinkedHashMap<>();
             dato.put("estudianteId", i.getEstudianteId());
@@ -69,6 +86,12 @@ public class OrganizadorInscritosController {
             dato.put("modalidad", i.getNombreEquipo() == null ? "individual" : "equipos");
             dato.put("rolEquipo", i.getRolEquipo());
             dato.put("equipoId", i.getEquipoId());
+            dato.put("porDepartamento", deDepartamento);
+            dato.put("departamento", departamento == null ? null : departamento.id());
+            dato.put("departamentoNombre", departamento == null ? null : departamento.nombre());
+            // Quitar: el organizador general o el encargado de ese departamento. Mover: solo el general.
+            dato.put("puedeGestionar", deDepartamento);
+            dato.put("puedeMover", deDepartamento && areaPropia == null);
             dato.put("equipoHabilitado", OrganizadorCuposService.esCapitan(i)
                     && OrganizadorCuposService.equipoConfirmado(i, porAlumno));
             dato.put("integrantesConfirmados", OrganizadorCuposService.esCapitan(i)
@@ -91,9 +114,75 @@ public class OrganizadorInscritosController {
         long equiposConfirmados = inscritos.stream().filter(i -> "inscrita".equals(i.getEstado()))
                 .filter(OrganizadorCuposService::esCapitan)
                 .filter(i -> OrganizadorCuposService.equipoConfirmado(i, porAlumno)).count();
-        return Map.of("actividad", acceso.resumen(actividad), "total", resultado.size(),
-                "totalInscritos", totalInscritos, "inscritos", resultado,
-                "equiposRegistrados", equiposRegistrados, "equiposConfirmados", equiposConfirmados);
+        Map<String, Object> respuesta = new LinkedHashMap<>();
+        respuesta.put("actividad", acceso.resumen(actividad));
+        respuesta.put("total", resultado.size());
+        respuesta.put("totalInscritos", totalInscritos);
+        respuesta.put("inscritos", resultado);
+        respuesta.put("equiposRegistrados", equiposRegistrados);
+        respuesta.put("equiposConfirmados", equiposConfirmados);
+        respuesta.put("departamentos", Departamentos.lista());
+        respuesta.put("areaEncargada", areaPropia);
+        return respuesta;
+    }
+
+    /** Inscripción de un equipo por departamento que este organizador puede mover o quitar. */
+    private Inscripcion gestionable(Usuario responsable, org.bson.Document actividad, String actividadId, String inscripcionId) {
+        if (inscripcionId == null || !inscripcionId.matches("[a-zA-Z0-9_-]{1,100}"))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Identificador de inscripción inválido");
+        Inscripcion i = inscripciones.findById(inscripcionId)
+                .filter(x -> actividadId.equals(x.getActividadId()) && "inscrita".equals(x.getEstado()))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Inscripción no encontrada"));
+        if (!Departamentos.esDeDepartamento(i))
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Esta inscripción no pertenece a un equipo por departamento");
+        if (!acceso.esPrincipal(actividad, responsable)) {
+            String area = acceso.areaCoordinador(actividad, responsable);
+            Departamentos.Departamento actual = Departamentos.porId(i.getEquipoId());
+            if (area == null || actual == null || !area.equals(actual.area()))
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Solo el organizador de ese departamento puede cambiar a este estudiante");
+        }
+        return i;
+    }
+
+    /**
+     * Mueve a un estudiante al equipo de otro departamento (respeta el máximo por equipo). Solo el organizador general
+     * de la actividad: cada departamento tiene su encargado y uno no puede pasar estudiantes al equipo de otro.
+     */
+    @PatchMapping("/{inscripcionId}/departamento")
+    public Map<String, Object> moverDepartamento(@AuthenticationPrincipal Jwt jwt, @PathVariable String actividadId,
+                                                 @PathVariable String inscripcionId, @RequestBody Map<String, Object> body) {
+        Usuario responsable = acceso.exigirOrganizador(jwt);
+        org.bson.Document actividad = acceso.exigirActividadAsignada(responsable, actividadId);
+        if (!acceso.esPrincipal(actividad, responsable))
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "Solo el organizador general de la actividad puede cambiar a un estudiante de departamento.");
+        Inscripcion i = gestionable(responsable, actividad, actividadId, inscripcionId);
+        Departamentos.Departamento nuevo = Departamentos.porId(body == null || body.get("departamento") == null
+                ? null : String.valueOf(body.get("departamento")));
+        if (nuevo == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Elige uno de los cinco departamentos");
+        if (!nuevo.id().equals(i.getEquipoId())) {
+            Departamentos.exigirLugar(inscripciones.findByActividadId(actividadId), actividad, nuevo, i.getId());
+            Departamentos.asignar(i, nuevo, true);
+            i = inscripciones.save(i);
+        }
+        Map<String, Object> datos = new LinkedHashMap<>();
+        datos.put("inscripcionId", i.getId());
+        datos.put("departamento", nuevo.id());
+        datos.put("departamentoNombre", nuevo.nombre());
+        return datos;
+    }
+
+    /** Quita a un estudiante de la competencia y devuelve su cupo (organizador general o encargado de su departamento). */
+    @DeleteMapping("/{inscripcionId}")
+    public Map<String, Object> quitar(@AuthenticationPrincipal Jwt jwt, @PathVariable String actividadId,
+                                      @PathVariable String inscripcionId) {
+        Usuario responsable = acceso.exigirOrganizador(jwt);
+        org.bson.Document actividad = acceso.exigirActividadAsignada(responsable, actividadId);
+        Inscripcion i = gestionable(responsable, actividad, actividadId, inscripcionId);
+        i.setEstado("cancelada");
+        inscripciones.save(i);
+        acceso.liberarCupo(actividad);
+        return Map.of("quitado", true, "inscripcionId", i.getId());
     }
 
     /** US-57: bitácora de sustituciones confirmadas; nunca devuelve datos de actividades ajenas. */

@@ -1,4 +1,6 @@
 import { API_URL } from '../config.js'
+import { leerJson } from './leerJson.js'
+import { mensajeHttp } from './errores.js'
 
 /** El servidor es la fuente de verdad de la conversación; autentica por JWT. */
 export async function consultarConversacion({ token, signal }) {
@@ -6,8 +8,8 @@ export async function consultarConversacion({ token, signal }) {
   const res = await fetch(`${API_URL}/api/asistente/conversacion`, {
     method: 'GET', signal, headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
   })
-  if (!res.ok) throw new Error(`No se pudo recuperar la conversación (HTTP ${res.status}).`)
-  const datos = await res.json()
+  if (!res.ok) throw new Error(mensajeHttp('No se pudo recuperar la conversación', res.status))
+  const datos = await leerJson(res)
   if (!Array.isArray(datos?.mensajes)) throw new Error('El backend devolvió un historial inválido.')
   return datos.mensajes.filter(m => ['usuario', 'asistente'].includes(m?.rol) && typeof m.contenido === 'string').slice(-24)
 }
@@ -18,7 +20,7 @@ export async function nuevaConversacion({ token, signal }) {
   const res = await fetch(`${API_URL}/api/asistente/conversacion`, {
     method: 'DELETE', signal, headers: { Authorization: `Bearer ${token}` },
   })
-  if (!res.ok) throw new Error(`No se pudo borrar la conversación (HTTP ${res.status}).`)
+  if (!res.ok) throw new Error(mensajeHttp('No se pudo borrar la conversación', res.status))
 }
 
 /** Envía una pregunta al backend real. El token nunca se guarda en el historial del chat. */
@@ -44,9 +46,9 @@ export async function preguntarAsistente({ mensaje, historial = [], token, signa
     if (res.status === 503) throw new Error('La base de datos de actividades no está disponible. Intenta nuevamente.')
     if (res.status === 404) throw new Error('No existe el servicio del asistente en Spring Boot. Actualiza el backend y reinícialo.')
     if (res.status === 409) throw new Error('La conversación se reinició en otro dispositivo. Actualiza la pantalla para continuar.')
-    throw new Error(`El servidor no pudo responder (HTTP ${res.status}).`)
+    throw new Error(mensajeHttp('El servidor no pudo responder', res.status))
   }
-  const datos = await res.json()
+  const datos = await leerJson(res)
   if (!datos || typeof datos.respuesta !== 'string') throw new Error('El backend devolvió una respuesta inválida.')
   return datos
 }

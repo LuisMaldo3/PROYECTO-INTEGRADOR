@@ -2,6 +2,25 @@ package com.tecsup.tcweek.ui.login
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.annotation.DrawableRes
+import com.tecsup.tcweek.ui.theme.TemaApp
+import androidx.core.view.WindowCompat
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.runtime.DisposableEffect
+import android.app.Activity
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.BoxWithConstraints
+import com.tecsup.tcweek.ui.components.aparecer
+import com.tecsup.tcweek.ui.components.FranjaAreas
+import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -51,8 +70,8 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.Surface
-import com.tecsup.tcweek.ui.comun.FranjaAreasConNombre
-import com.tecsup.tcweek.ui.comun.VynkLogo
+import com.tecsup.tcweek.ui.components.FranjaAreasConNombre
+import com.tecsup.tcweek.ui.components.VynkLogo
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -71,13 +90,28 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.tecsup.tcweek.R
+import com.tecsup.tcweek.ui.theme.VynkBlue
+import com.tecsup.tcweek.ui.theme.VynkBrand
+import com.tecsup.tcweek.ui.theme.VynkErrorSoft
+import com.tecsup.tcweek.ui.theme.VynkLineStrong
+import com.tecsup.tcweek.ui.theme.VynkMuted
+import com.tecsup.tcweek.ui.theme.VynkSurface
+import com.tecsup.tcweek.ui.theme.VynkSurface2
+import com.tecsup.tcweek.ui.theme.VynkNavy
+import com.tecsup.tcweek.ui.theme.VynkSobreTinta
+import com.tecsup.tcweek.ui.theme.VynkBrandDeep
+import com.tecsup.tcweek.ui.theme.VynkError
+import com.tecsup.tcweek.ui.theme.VynkSobreMarca
+import com.tecsup.tcweek.ui.theme.VynkAzulMarca
+import com.tecsup.tcweek.ui.theme.VynkLine
+import com.tecsup.tcweek.ui.theme.VynkSubtle
 
 private val LightBlue = Color(0xFF7ED7FF)
-private val BluePrimary = Color(0xFF1557D0)
-private val FieldBg = Color(0xFFF2F5F9)
-private val FieldBorder = Color(0xFFC6D1DF)
-private val FieldText = Color(0xFF55657E)
-private val DarkText = Color(0xFF0B2A5B)
+private val BluePrimary get() = VynkBlue
+private val FieldBg get() = VynkSurface2
+private val FieldBorder get() = VynkLineStrong
+private val FieldText get() = VynkMuted
+private val DarkText get() = VynkNavy
 
 @Composable
 fun LoginScreen(
@@ -104,210 +138,200 @@ fun LoginScreen(
         }
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color.White)
-            .verticalScroll(rememberScrollState())
-            .imePadding()
-    ) {
-        // Foto del campus con la marca y las cinco áreas
-        Box(Modifier.fillMaxWidth().height(330.dp)) {
-            Image(
-                painter = painterResource(R.drawable.bg_campus),
-                contentDescription = null,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop
-            )
-            Box(
-                Modifier.fillMaxSize().background(
-                    Brush.verticalGradient(
-                        0f to Color(0xCC081C40), 0.45f to Color(0x66081C40), 1f to Color(0xF2081C40)
+    // Arriba va la foto del campus: iconos claros en la barra de estado.
+    val oscuro = TemaApp.oscuro
+
+    BoxWithConstraints(Modifier.fillMaxSize().background(VynkSurface)) {
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).heightIn(min = maxHeight).imePadding()
+        ) {
+            // Imagen: campus de noche con el escudo oficial de T&C Week.
+            Box(Modifier.fillMaxWidth().height(330.dp)) {
+                Image(
+                    painter = painterResource(R.drawable.bg_campus),
+                    contentDescription = "Campus de Tecsup",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.matchParentSize()
+                )
+                // Velo suave arriba (legibilidad de la barra de estado) y abajo (transición a la hoja).
+                Box(
+                    Modifier.matchParentSize().background(
+                        Brush.verticalGradient(
+                            0f to Color(0x8C071C3F), 0.35f to Color.Transparent,
+                            0.6f to Color.Transparent, 1f to Color(0x59071C3F)
+                        )
                     )
                 )
-            )
+                Image(
+                    painter = painterResource(R.drawable.logo_tcweek),
+                    contentDescription = "T&C Week, Tecnología y Cultura que nos une",
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 20.dp)
+                        .width(260.dp).aparecer(0, 16.dp)
+                )
+            }
+
+            // Formulario: hoja que sube 28 dp sobre la foto.
             Column(
-                Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 24.dp, vertical = 20.dp),
-                verticalArrangement = Arrangement.SpaceBetween
+                Modifier.fillMaxWidth().weight(1f).offset(y = (-28).dp)
+                    .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
+                    .background(VynkSurface)
+                    .navigationBarsPadding()
+                    .padding(start = 24.dp, end = 24.dp, top = 26.dp, bottom = 8.dp)
+                    .aparecer(1, 24.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                VynkLogo(tamano = 30.sp)
-                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Text(
-                        "Actividades, competencias y vida en el campus.",
-                        color = Color.White,
-                        style = MaterialTheme.typography.headlineMedium
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Iniciar sesión", style = MaterialTheme.typography.headlineSmall, color = DarkText,
+                        fontWeight = FontWeight.ExtraBold)
+                    Text("Ingresa con tu cuenta institucional de Tecsup.", style = MaterialTheme.typography.bodyMedium,
+                        color = FieldText)
+                }
+
+                LoginField(
+                    value = state.email,
+                    onValueChange = vm::onEmailChange,
+                    label = "Correo",
+                    placeholder = "nombre.apellido@tecsup.edu.pe",
+                    icono = R.drawable.ic_correo,
+                    error = state.emailError,
+                    keyboardType = KeyboardType.Email,
+                    enabled = enabled
+                )
+                LoginField(
+                    value = state.password,
+                    onValueChange = vm::onPasswordChange,
+                    label = "Contraseña",
+                    placeholder = "Tu contraseña",
+                    icono = R.drawable.ic_candado,
+                    error = state.passwordError,
+                    keyboardType = KeyboardType.Password,
+                    enabled = enabled,
+                    isPassword = true,
+                    passwordVisible = state.passwordVisible,
+                    onToggleVisibility = vm::togglePasswordVisibility,
+                    onDone = vm::onLoginClick
+                )
+
+                state.errorMessage?.let { message ->
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(VynkErrorSoft).padding(12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Default.ErrorOutline, contentDescription = null, tint = VynkError, modifier = Modifier.size(18.dp))
+                        Text(message, color = VynkError, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+
+                Button(
+                    onClick = vm::onLoginClick,
+                    enabled = enabled,
+                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp).height(54.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = VynkAzulMarca, contentColor = Color.White)
+                ) {
+                    if (state.isLoading) {
+                        CircularProgressIndicator(modifier = Modifier.size(22.dp), color = Color.White, strokeWidth = 2.dp)
+                    } else {
+                        Text("Iniciar sesión", style = MaterialTheme.typography.labelLarge, fontSize = 16.sp)
+                    }
+                }
+
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    HorizontalDivider(Modifier.weight(1f), color = VynkLine)
+                    Text("o", style = MaterialTheme.typography.labelMedium, color = FieldText,
+                        modifier = Modifier.padding(horizontal = 12.dp))
+                    HorizontalDivider(Modifier.weight(1f), color = VynkLine)
+                }
+
+                OutlinedButton(
+                    onClick = { vm.onGoogleClick(context) },
+                    enabled = enabled,
+                    modifier = Modifier.fillMaxWidth().height(54.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.5.dp, VynkLine),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = if (oscuro) VynkSurface2 else VynkSurface, contentColor = DarkText
                     )
-                    FranjaAreasConNombre()
+                ) {
+                    Image(painter = painterResource(R.drawable.google), contentDescription = null, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(12.dp))
+                    Text("Continuar con Google", style = MaterialTheme.typography.labelLarge, fontSize = 15.sp)
                 }
             }
-        }
-
-        // Formulario
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = 24.dp, vertical = 26.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Text("Inicia sesión", style = MaterialTheme.typography.headlineSmall, color = DarkText)
-            Text("Usa tu cuenta @tecsup.edu.pe.", style = MaterialTheme.typography.bodyMedium, color = FieldText)
-            Spacer(Modifier.height(6.dp))
-
-            Text("Correo institucional", style = MaterialTheme.typography.labelLarge, color = DarkText)
-            LoginField(
-                value = state.email,
-                onValueChange = vm::onEmailChange,
-                placeholder = "tu.nombre@tecsup.edu.pe",
-                leading = Icons.Default.Email,
-                error = state.emailError,
-                keyboardType = KeyboardType.Email,
-                enabled = enabled
-            )
-
-            Text("Contraseña", style = MaterialTheme.typography.labelLarge, color = DarkText)
-            LoginField(
-                value = state.password,
-                onValueChange = vm::onPasswordChange,
-                placeholder = "Tu contraseña",
-                leading = Icons.Default.Lock,
-                error = state.passwordError,
-                keyboardType = KeyboardType.Password,
-                enabled = enabled,
-                isPassword = true,
-                passwordVisible = state.passwordVisible,
-                onToggleVisibility = vm::togglePasswordVisibility
-            )
-
-            state.errorMessage?.let { message ->
-                Surface(color = Color(0xFFFDECEA), shape = RoundedCornerShape(10.dp)) {
-                    Text(message, color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.fillMaxWidth().padding(12.dp))
-                }
-            }
-
-            Button(
-                onClick = vm::onLoginClick,
-                enabled = enabled,
-                modifier = Modifier.fillMaxWidth().height(52.dp),
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = BluePrimary)
-            ) {
-                if (state.isLoading) {
-                    CircularProgressIndicator(modifier = Modifier.size(22.dp), color = Color.White, strokeWidth = 2.dp)
-                } else {
-                    Text("Iniciar sesión", style = MaterialTheme.typography.labelLarge, fontSize = 16.sp)
-                }
-            }
-
-            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                HorizontalDivider(Modifier.weight(1f), color = FieldBorder)
-                Text("o continúa con", style = MaterialTheme.typography.bodySmall, color = FieldText,
-                    modifier = Modifier.padding(horizontal = 12.dp))
-                HorizontalDivider(Modifier.weight(1f), color = FieldBorder)
-            }
-
-            OutlinedButton(
-                onClick = { vm.onGoogleClick(context) },
-                enabled = enabled,
-                modifier = Modifier.fillMaxWidth().height(52.dp),
-                shape = RoundedCornerShape(12.dp),
-                border = BorderStroke(1.dp, FieldBorder)
-            ) {
-                Image(painter = painterResource(R.drawable.google), contentDescription = null, modifier = Modifier.size(20.dp))
-                Spacer(Modifier.width(10.dp))
-                Text("Google", color = DarkText, style = MaterialTheme.typography.labelLarge, fontSize = 15.sp)
-            }
-
-            Text("¿Aún no tienes contraseña? Entra con Google.", style = MaterialTheme.typography.bodySmall,
-                color = FieldText, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
         }
     }
 }
 
+/**
+ * Campo del acceso: etiqueta arriba (siempre visible), ícono de línea propio a la izquierda y, en la contraseña,
+ * el ojo para mostrarla u ocultarla. El ícono se pinta de azul cuando el campo tiene el foco.
+ */
 @Composable
 private fun LoginField(
     value: String,
     onValueChange: (String) -> Unit,
+    label: String,
     placeholder: String,
-    leading: ImageVector,
+    @DrawableRes icono: Int,
     error: String?,
     keyboardType: KeyboardType,
     enabled: Boolean = true,
     isPassword: Boolean = false,
     passwordVisible: Boolean = false,
-    onToggleVisibility: () -> Unit = {}
+    onToggleVisibility: () -> Unit = {},
+    onDone: (() -> Unit)? = null
 ) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
-        enabled = enabled,
-        modifier = Modifier.fillMaxWidth(),
-        placeholder = {
-            Text(
-                text = placeholder,
-                color = FieldText
-            )
-        },
-        leadingIcon = {
-            Icon(
-                imageVector = leading,
-                contentDescription = null,
-                tint = FieldText
-            )
-        },
-        trailingIcon = if (isPassword) {
-            {
-                IconButton(
-                    onClick = onToggleVisibility,
-                    enabled = enabled
-                ) {
-                    Icon(
-                        imageVector = if (passwordVisible) {
-                            Icons.Default.VisibilityOff
-                        } else {
-                            Icons.Default.Visibility
-                        },
-                        contentDescription = if (passwordVisible) {
-                            "Ocultar contraseña"
-                        } else {
-                            "Mostrar contraseña"
-                        },
-                        tint = FieldText
-                    )
+    var enfocado by remember { mutableStateOf(false) }
+    val colorIcono = when {
+        error != null -> VynkError
+        enfocado -> BluePrimary
+        else -> FieldText
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(label, style = MaterialTheme.typography.labelLarge, color = FieldText)
+        OutlinedTextField(
+            value = value,
+            onValueChange = onValueChange,
+            enabled = enabled,
+            modifier = Modifier.fillMaxWidth().onFocusChanged { enfocado = it.isFocused },
+            placeholder = { Text(placeholder, color = VynkSubtle) },
+            leadingIcon = {
+                Icon(painterResource(icono), contentDescription = null, tint = colorIcono, modifier = Modifier.size(22.dp))
+            },
+            trailingIcon = if (isPassword) {
+                {
+                    IconButton(onClick = onToggleVisibility, enabled = enabled) {
+                        Icon(
+                            painterResource(if (passwordVisible) R.drawable.ic_ojo_cerrado else R.drawable.ic_ojo),
+                            contentDescription = if (passwordVisible) "Ocultar contraseña" else "Mostrar contraseña",
+                            tint = FieldText,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
                 }
-            }
-        } else {
-            null
-        },
-        visualTransformation = if (isPassword && !passwordVisible) {
-            PasswordVisualTransformation()
-        } else {
-            VisualTransformation.None
-        },
-        isError = error != null,
-        supportingText = if (error != null) {
-            {
-                Text(text = error)
-            }
-        } else {
-            null
-        },
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(
-            keyboardType = keyboardType
-        ),
-        shape = RoundedCornerShape(12.dp),
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedContainerColor = Color.White,
-            unfocusedContainerColor = Color.White,
-            disabledContainerColor = FieldBg,
-            focusedBorderColor = BluePrimary,
-            unfocusedBorderColor = FieldBorder,
-            focusedTextColor = DarkText,
-            unfocusedTextColor = DarkText,
-            disabledTextColor = FieldText
+            } else null,
+            visualTransformation = if (isPassword && !passwordVisible) PasswordVisualTransformation() else VisualTransformation.None,
+            isError = error != null,
+            supportingText = if (error != null) { { Text(text = error) } } else null,
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(
+                keyboardType = keyboardType,
+                imeAction = if (onDone != null) ImeAction.Done else ImeAction.Next
+            ),
+            keyboardActions = KeyboardActions(onDone = { onDone?.invoke() }),
+            shape = RoundedCornerShape(14.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = VynkSurface,
+                unfocusedContainerColor = VynkSurface2,
+                disabledContainerColor = FieldBg,
+                focusedBorderColor = BluePrimary,
+                unfocusedBorderColor = VynkLine,
+                focusedTextColor = DarkText,
+                unfocusedTextColor = DarkText,
+                disabledTextColor = FieldText,
+                cursorColor = BluePrimary
+            )
         )
-    )
+    }
 }

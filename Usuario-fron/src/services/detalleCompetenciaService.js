@@ -1,5 +1,6 @@
 import { API_URL } from '../config.js'
 import { leerSesion } from './authService.js'
+import { leerJson } from './leerJson.js'
 
 async function solicitar(ruta, signal) {
   const token = leerSesion()?.token
@@ -14,7 +15,7 @@ async function solicitar(ruta, signal) {
   if (respuesta.status === 401) throw new Error('La sesión ha expirado. Inicia sesión nuevamente.')
   if (respuesta.status === 404) throw new Error('La actividad no está publicada o ya no existe.')
   if (!respuesta.ok) throw new Error('No fue posible consultar los detalles de la actividad.')
-  return respuesta.json()
+  return leerJson(respuesta, { obligatorio: true })
 }
 
 /** Incluye competencias finalizadas, que ya no aparecen en el catálogo de inscripción. */

@@ -1,4 +1,6 @@
 import { API_URL } from '../config.js'
+import { leerJson } from './leerJson.js'
+import { mensajeHttp } from './errores.js'
 
 async function pedir(ruta, token, { method = 'GET', body, signal } = {}) {
   if (!token) throw new Error('Inicia sesión en VYNK para continuar.')
@@ -13,12 +15,12 @@ async function pedir(ruta, token, { method = 'GET', body, signal } = {}) {
     if (signal?.aborted || error?.name === 'AbortError') throw error
     throw new Error('No se pudo conectar con el servidor de VYNK.')
   }
-  const datos = await respuesta.json().catch(() => ({}))
+  const datos = await leerJson(respuesta, { porDefecto: {} })
   if (!respuesta.ok) {
     if (respuesta.status === 401) throw new Error('Tu sesión expiró. Inicia sesión de nuevo.')
     if (respuesta.status === 403) throw new Error(datos.message || 'No tienes permiso para realizar esta acción.')
     if (respuesta.status === 404) throw new Error('Actividad no encontrada o sin autorización.')
-    throw new Error(datos?.message || datos?.detail || `No se pudo completar la operación (HTTP ${respuesta.status}).`)
+    throw new Error(datos?.message || datos?.detail || mensajeHttp('No se pudo completar la operación', respuesta.status))
   }
   return datos
 }

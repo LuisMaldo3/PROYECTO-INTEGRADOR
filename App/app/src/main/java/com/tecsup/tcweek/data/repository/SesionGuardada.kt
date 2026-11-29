@@ -6,7 +6,9 @@ data class DatosDeEntrada(
     val llave: String,
     val nombre: String,
     val correo: String,
-    val rol: String
+    val rol: String,
+    /** US-84 T02: preferencias de la cuenta que llegan con el inicio de sesión (no se guardan con la sesión). */
+    val preferencias: com.tecsup.tcweek.domain.PreferenciasCuenta? = null
 )
 
 class SesionGuardada(context: Context) {

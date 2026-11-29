@@ -46,7 +46,7 @@ object ProgramacionApi {
                 when (codigo) {
                     401 -> "Tu sesión expiró. Inicia sesión nuevamente."
                     400 -> "La fecha elegida no es válida."
-                    else -> "No se pudo cargar la programación (HTTP $codigo)."
+                    else -> mensajeHttp("No se pudo cargar la programación", codigo)
                 }
             )
             leerProgramacion(JSONObject(conn.inputStream.bufferedReader().use { it.readText() }))

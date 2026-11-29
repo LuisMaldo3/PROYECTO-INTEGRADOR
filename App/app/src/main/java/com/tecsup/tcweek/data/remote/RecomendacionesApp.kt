@@ -20,13 +20,17 @@ data class RecomendacionIa(
     val porEquipos get() = actividad.tipoActividad == "competencia" && actividad.modalidad == "equipos"
 }
 
+/** Actividad de tus intereses que «Para ti» no sugiere, con el motivo (ya inscrito, sin cupos, fecha pasada…). */
+data class RecomendacionOculta(val id: String, val nombre: String, val detalle: String, val razon: String)
+
 data class PaqueteRecomendaciones(
     val generadoEn: Long,
     val vigenteHasta: Long,
     val origen: String,
     val conHorario: Boolean,
     val aviso: String,
-    val recomendaciones: List<RecomendacionIa>
+    val recomendaciones: List<RecomendacionIa>,
+    val ocultas: List<RecomendacionOculta> = emptyList()
 ) {
     val conIa get() = origen == "ia"
 }
@@ -77,9 +81,27 @@ fun leerRecomendacionesApp(json: JSONObject, ahora: Long): PaqueteRecomendacione
         vigenteHasta = vigente,
         origen = json.optString("origen", "reglas"),
         conHorario = json.optBoolean("conHorario", false),
-        aviso = json.optString("aviso").takeUnless { it == "null" }.orEmpty(),
-        recomendaciones = lista
+        // Sin «ocultas» la respuesta viene de un backend anterior: se avisa para reiniciar Usuario-back.
+        aviso = if (!json.has("ocultas")) "El servidor está desactualizado: reinicia Usuario-back con la versión nueva."
+            else json.optString("aviso").takeUnless { it == "null" }.orEmpty(),
+        recomendaciones = lista,
+        ocultas = leerOcultas(json)
     )
+}
+
+private fun texto(o: JSONObject, campo: String) = if (o.isNull(campo)) "" else o.optString(campo).takeUnless { it == "null" }.orEmpty()
+
+/** «ocultas»: de tus intereses pero no sugeridas; el detalle junta fecha, hora y tema. */
+fun leerOcultas(json: JSONObject): List<RecomendacionOculta> {
+    val arr = json.optJSONArray("ocultas") ?: return emptyList()
+    return (0 until arr.length()).mapNotNull { i ->
+        val o = arr.optJSONObject(i) ?: return@mapNotNull null
+        val id = texto(o, "id"); val razon = texto(o, "razon")
+        if (id.isBlank() || razon.isBlank()) return@mapNotNull null
+        val hora = listOf(texto(o, "horaInicio"), texto(o, "horaFin")).filter { it.isNotBlank() }.joinToString(" – ")
+        val detalle = listOf(texto(o, "fecha"), hora, texto(o, "tema")).filter { it.isNotBlank() }.joinToString(" · ")
+        RecomendacionOculta(id, texto(o, "nombre").ifBlank { "Actividad" }, detalle, razon)
+    }.distinctBy { it.id }
 }
 
 /** Etiqueta honesta del origen: nunca se anuncia una propuesta por reglas como si fuera de Gemini. */

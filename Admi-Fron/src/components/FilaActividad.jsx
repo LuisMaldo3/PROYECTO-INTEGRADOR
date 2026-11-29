@@ -1,8 +1,9 @@
 import Icono from './Iconos'
+import MenuAcciones from './MenuAcciones'
 import { urlPortada } from '../services/portadasService'
 import { portadaTematica } from '../services/portadaTematica'
 import { claveArea } from '../services/areas'
-import { formatearFechaActividad, formatearHorario, resumen } from '../services/formatoActividad'
+import { formatearFechaActividad, formatearHorario } from '../services/formatoActividad'
 
 /**
  * Una fila de la tabla de actividades.
@@ -20,7 +21,6 @@ export default function FilaActividad({ actividad: a, onEditar, onCancelar, onVe
           <div className="celda-principal" title={a.descripcion}>
             <strong>{a.nombre}</strong>
             {a.estado === 'cancelada' && <span className="estado-cancelada">Cancelada</span>}
-            <span>{resumen(a.descripcion, 70)}</span>
           </div>
         </div>
       </td>
@@ -45,9 +45,15 @@ export default function FilaActividad({ actividad: a, onEditar, onCancelar, onVe
       </td>
       <td className="tabla__acciones-celda">
         <div className="acciones-actividad">
-          <button type="button" className="boton boton--chico" disabled={a.estado === 'cancelada'} onClick={() => onEditar(a)}>Editar</button>
-          {a.tipoActividad === 'competencia' && <button type="button" className="boton boton--chico" onClick={() => onVerResultados(a)}>Resultados</button>}
-          {a.estado !== 'cancelada' && <button type="button" className="boton boton--chico boton--peligro-discreto" onClick={() => onCancelar(a)}>Cancelar</button>}
+          <button type="button" className="boton boton--chico" disabled={a.estado === 'cancelada'} onClick={() => onEditar(a)}><Icono nombre="editar" tam={14} />Editar</button>
+          <MenuAcciones
+            etiqueta={`Más acciones de ${a.nombre}`}
+            acciones={[
+              a.tipoActividad === 'competencia' && { texto: 'Ver resultados', icono: 'trofeo', onClick: () => onVerResultados(a) },
+              a.tipoActividad === 'competencia' && a.estado !== 'cancelada' && { separador: true },
+              a.estado !== 'cancelada' && { texto: 'Cancelar actividad', icono: 'cerrar', peligro: true, onClick: () => onCancelar(a) },
+            ]}
+          />
         </div>
       </td>
     </tr>

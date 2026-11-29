@@ -11,3 +11,7 @@ venv/
 target/
 .idea/
 *.iml
+
+# Clave privada de Firebase (cuenta de servicio): NUNCA a Git.
+firebase*.json
+*-firebase-adminsdk-*.json

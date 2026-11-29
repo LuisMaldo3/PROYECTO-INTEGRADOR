@@ -1,5 +1,10 @@
 package com.tecsup.tcweek.ui.catalog
 
+import com.tecsup.tcweek.data.remote.mensajeAmigable
+
+import androidx.compose.material.icons.filled.EmojiEvents
+import com.tecsup.tcweek.ui.components.DegradadoVynk
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -71,12 +76,19 @@ import com.tecsup.tcweek.ui.theme.VynkSurface2
 import com.tecsup.tcweek.ui.theme.VynkWarn
 import com.tecsup.tcweek.ui.theme.colorArea
 import com.tecsup.tcweek.ui.theme.VynkWarnSoft
+import com.tecsup.tcweek.ui.theme.VynkLine
+import com.tecsup.tcweek.ui.theme.VynkLineStrong
+import com.tecsup.tcweek.ui.theme.VynkSobreTinta
+import com.tecsup.tcweek.ui.theme.VynkCelesteMarca
+import com.tecsup.tcweek.ui.theme.VynkSobreMarca
+import com.tecsup.tcweek.ui.theme.VynkSubtle
+import com.tecsup.tcweek.ui.theme.VynkSurface
 
 @Composable
 private fun Escudo(id: String?, alto: Int = 28) {
     val d = Departamentos.porId(id)
     if (d == null) {
-        Box(Modifier.size(width = (alto * 96 / 112).dp, height = alto.dp).border(2.dp, Color(0xFFC6D1DF), RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp, bottomStart = 14.dp, bottomEnd = 14.dp)))
+        Box(Modifier.size(width = (alto * 96 / 112).dp, height = alto.dp).border(2.dp, VynkLineStrong, RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp, bottomStart = 14.dp, bottomEnd = 14.dp)))
     } else {
         Image(painterResource(d.escudo), contentDescription = "Escudo de ${d.nombre}", contentScale = ContentScale.Fit, modifier = Modifier.height(alto.dp).width((alto * 96 / 112).dp))
     }
@@ -92,7 +104,7 @@ private fun LadoFila(e: EquipoTorneo?, puntaje: Int?, gana: Boolean, descansa: B
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).background(if (gana) VynkSurface2 else Color.Transparent), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.width(5.dp).fillMaxHeight().background(color))
         Spacer(Modifier.width(10.dp))
-        Box(Modifier.padding(vertical = 8.dp)) { Escudo(e?.departamento, 26) }
+        Box(Modifier.padding(vertical = 10.dp)) { Escudo(e?.departamento, 32) }
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
             Text(e?.nombre ?: if (descansa) "—" else "Por definir", style = MaterialTheme.typography.titleSmall,
@@ -101,14 +113,15 @@ private fun LadoFila(e: EquipoTorneo?, puntaje: Int?, gana: Boolean, descansa: B
             if (e != null && e.area.isNotBlank()) Text(e.area, style = MaterialTheme.typography.labelSmall, color = VynkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (gana) Box(Modifier.padding(end = 8.dp).size(18.dp).background(VynkNavy, RoundedCornerShape(50)), contentAlignment = Alignment.Center) {
-            Icon(Icons.Filled.Check, contentDescription = "Ganó", tint = Color.White, modifier = Modifier.size(12.dp))
+            Icon(Icons.Filled.Check, contentDescription = "Ganó", tint = VynkSobreTinta, modifier = Modifier.size(12.dp))
         }
-        if (puntaje != null) Text("$puntaje", Modifier.padding(end = 14.dp), style = MaterialTheme.typography.titleLarge, color = VynkNavy)
+        if (puntaje != null) Text("$puntaje", Modifier.padding(end = 16.dp), style = MaterialTheme.typography.headlineSmall,
+            fontWeight = if (gana) FontWeight.ExtraBold else FontWeight.Medium, color = if (gana) VynkNavy else VynkSubtle)
     }
 }
 
 private fun colorEstado(estado: String): Pair<Color, Color> = when (estado) {
-    "finalizado" -> VynkNavy to Color.White
+    "finalizado" -> VynkNavy to VynkSobreTinta
     "en_curso" -> VynkOkSoft to VynkOk
     "suspendido" -> VynkWarnSoft to VynkWarn
     "cancelado" -> VynkErrorSoft to VynkError
@@ -128,14 +141,14 @@ private fun PartidoCard(p: PartidoTorneo, t: Torneo) {
                 LadoFila(TorneosReglas.equipo(t, p.a ?: p.b), null, gana = true, descansa = true)
             } else {
                 LadoFila(TorneosReglas.equipo(t, p.a), TorneosReglas.puntajeDeLado(p, 'a'), gana = p.ganador != null && p.a == p.ganador)
-                HorizontalDivider(color = Color(0xFFDDE4EE))
+                HorizontalDivider(color = VynkLine)
                 LadoFila(TorneosReglas.equipo(t, p.b), TorneosReglas.puntajeDeLado(p, 'b'), gana = p.ganador != null && p.b == p.ganador)
             }
-            HorizontalDivider(color = Color(0xFFDDE4EE))
+            HorizontalDivider(color = VynkLine)
             FlowRow(Modifier.fillMaxWidth().background(VynkSurface2).padding(horizontal = 12.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (p.descanso) {
-                    Pildora("Descansa", Color.White, VynkMuted)
+                    Pildora("Descansa", VynkSurface2, VynkMuted)
                     Text("Avanza sin jugar", style = MaterialTheme.typography.labelSmall, color = VynkMuted)
                 } else {
                     val (fondo, texto) = colorEstado(p.estado)
@@ -156,12 +169,15 @@ private fun PartidoCard(p: PartidoTorneo, t: Torneo) {
 private fun CampeonCard(t: Torneo) {
     val e = TorneosReglas.equipo(t, t.campeon) ?: return
     val c = if (e.area.isNotBlank()) colorArea(e.area) else colorArea(Departamentos.porId(e.departamento)?.area)
-    Row(Modifier.fillMaxWidth().background(c.suave, RoundedCornerShape(18.dp)).border(2.dp, c.fuerte, RoundedCornerShape(18.dp)).padding(18.dp),
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(c.suave).border(1.5.dp, c.fuerte, RoundedCornerShape(20.dp)).padding(18.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         Escudo(e.departamento, 64)
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text("Campeón", style = MaterialTheme.typography.labelMedium, color = VynkMuted)
-            Text(e.nombre, style = MaterialTheme.typography.headlineSmall, color = VynkNavy)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Icon(Icons.Filled.EmojiEvents, contentDescription = null, tint = Color(0xFFF5B700), modifier = Modifier.size(16.dp))
+                Text("CAMPEÓN", style = MaterialTheme.typography.labelSmall, color = VynkMuted, fontWeight = FontWeight.Bold)
+            }
+            Text(e.nombre, style = MaterialTheme.typography.headlineSmall, color = VynkNavy, fontWeight = FontWeight.ExtraBold)
             if (e.area.isNotBlank()) Text(e.area, style = MaterialTheme.typography.bodySmall, color = VynkMuted)
             TorneosReglas.equipo(t, t.subcampeon)?.let { Text("Subcampeón: ${it.nombre}", style = MaterialTheme.typography.bodySmall, color = VynkMuted) }
         }
@@ -183,7 +199,7 @@ fun TorneosVista(tipo: String) {
     LaunchedEffect(token, version) {
         error = ""
         try { torneos = TorneosApi.consultar(token) }
-        catch (e: Exception) { error = e.message ?: "No se pudieron cargar los torneos."; if (torneos == null) torneos = emptyList() }
+        catch (e: Exception) { error = mensajeAmigable(e, "No se pudieron cargar los torneos."); if (torneos == null) torneos = emptyList() }
     }
 
     val lista = TorneosReglas.deTipo(torneos.orEmpty(), tipo)
@@ -200,34 +216,58 @@ fun TorneosVista(tipo: String) {
                     lista.forEach { t ->
                         FilterChip(selected = t.id == torneo.id, onClick = { elegido = t.id },
                             label = { Text(t.deporte, style = MaterialTheme.typography.labelLarge) },
-                            colors = FilterChipDefaults.filterChipColors(selectedContainerColor = VynkNavy, selectedLabelColor = Color.White))
+                            colors = FilterChipDefaults.filterChipColors(selectedContainerColor = VynkNavy, selectedLabelColor = VynkSobreTinta))
                     }
                 }
                 val (jugados, total) = TorneosReglas.avance(torneo)
-                Tarjeta {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text(torneo.deporte, style = MaterialTheme.typography.titleLarge, color = VynkNavy)
-                        Text("${torneo.participantes.size} participantes · $jugados de $total enfrentamientos jugados", style = MaterialTheme.typography.bodySmall, color = VynkMuted)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { torneo.participantes.forEach { Escudo(TorneosReglas.equipo(torneo, it)?.departamento, 36) } }
+                // Resumen del torneo: marino de marca, avance en barra y escudos de los participantes.
+                Column(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(DegradadoVynk).padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("TORNEO", style = MaterialTheme.typography.labelSmall, color = VynkCelesteMarca, fontWeight = FontWeight.Bold)
+                            Text(torneo.deporte, style = MaterialTheme.typography.headlineSmall, color = Color.White, fontWeight = FontWeight.ExtraBold)
+                        }
+                        Column(horizontalAlignment = Alignment.End) {
+                            Text("$jugados/$total", style = MaterialTheme.typography.titleLarge, color = Color.White, fontWeight = FontWeight.ExtraBold)
+                            Text("jugados", style = MaterialTheme.typography.labelSmall, color = VynkSobreMarca)
+                        }
+                    }
+                    Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.14f))) {
+                        Box(Modifier.fillMaxWidth(if (total > 0) jugados.toFloat() / total else 0f).height(6.dp)
+                            .clip(RoundedCornerShape(50)).background(VynkCelesteMarca))
+                    }
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        torneo.participantes.forEach { Escudo(TorneosReglas.equipo(torneo, it)?.departamento, 38) }
+                        Text("${torneo.participantes.size} participantes", style = MaterialTheme.typography.labelMedium, color = VynkSobreMarca)
                     }
                 }
                 CampeonCard(torneo)
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                     listOf("Llaves", "Calendario").forEachIndexed { i, titulo ->
                         SegmentedButton(selected = (i == 1) == calendario, onClick = { calendario = i == 1 }, shape = SegmentedButtonDefaults.itemShape(i, 2),
-                            colors = SegmentedButtonDefaults.colors(activeContainerColor = VynkBlueSoft, activeContentColor = VynkNavy), icon = {}) { Text(titulo, style = MaterialTheme.typography.labelLarge) }
+                            colors = SegmentedButtonDefaults.colors(activeContainerColor = VynkNavy, activeContentColor = VynkSobreTinta,
+                                inactiveContainerColor = VynkSurface, inactiveContentColor = VynkMuted, activeBorderColor = VynkNavy,
+                                inactiveBorderColor = VynkLine), icon = {}) { Text(titulo, style = MaterialTheme.typography.labelLarge) }
                     }
                 }
                 if (!calendario) {
                     TorneosReglas.agruparRondas(torneo.partidos).forEach { ronda ->
-                        Text(ronda.nombre, style = MaterialTheme.typography.titleMedium, color = VynkNavy)
+                        Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(ronda.nombre, style = MaterialTheme.typography.titleMedium, color = VynkNavy, fontWeight = FontWeight.ExtraBold)
+                            Pildora("${ronda.partidos.size}", VynkSurface2, VynkMuted)
+                        }
                         ronda.partidos.forEach { PartidoCard(it, torneo) }
                     }
                 } else {
                     val dias = TorneosReglas.porDia(TorneosReglas.calendario(torneo))
                     if (dias.isEmpty()) Tarjeta { TextoSuave("Todavía no hay horarios publicados. Cuando la organización programe los enfrentamientos, aparecerán aquí.", Modifier.padding(16.dp)) }
                     dias.forEach { (fecha, ps) ->
-                        Text(nombreDia(fecha), style = MaterialTheme.typography.titleMedium, color = VynkNavy)
+                        Text(nombreDia(fecha), style = MaterialTheme.typography.titleMedium, color = VynkNavy, fontWeight = FontWeight.ExtraBold,
+                            modifier = Modifier.padding(top = 6.dp))
                         ps.forEach { PartidoCard(it, torneo) }
                     }
                 }

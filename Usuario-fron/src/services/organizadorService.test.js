@@ -38,7 +38,8 @@ test('US-51 interpreta inscritos reales y no crea datos simulados', async t => {
     return { ok: true, json: async () => ({ actividad: { nombre: 'Debate' }, inscritos: [] }) }
   }
   const datos = await obtenerInscritos('token', 'a1')
-  assert.deepEqual(datos, { actividad: { nombre: 'Debate' }, inscritos: [], equiposRegistrados: 0, equiposConfirmados: 0 })
+  assert.deepEqual(datos, { actividad: { nombre: 'Debate' }, inscritos: [], equiposRegistrados: 0, equiposConfirmados: 0,
+    departamentos: [], areaEncargada: null })
 })
 
 test('US-51 reemplaza un inscrito sin solicitar ni modificar el cupo', async t => {
@@ -155,4 +156,22 @@ test('US-57 historial vacío se devuelve como lista vacía, no como sustitucione
   t.after(() => { globalThis.fetch = anterior })
   globalThis.fetch = async () => ({ ok: true, json: async () => ({ total: 0, historial: [] }) })
   assert.deepEqual(await obtenerHistorialReemplazos('token', 'a1'), { total: 0, historial: [] })
+})
+
+test('Equipos por departamento: mover y quitar usan las rutas del organizador', async t => {
+  const anterior = globalThis.fetch
+  t.after(() => { globalThis.fetch = anterior })
+  const llamadas = []
+  globalThis.fetch = async (url, opciones) => {
+    llamadas.push([url, opciones.method, opciones.body])
+    return { ok: true, json: async () => ({ ok: true }) }
+  }
+  const { moverDepartamento, quitarInscrito } = await import('./organizadorService.js')
+  await moverDepartamento('token', 'a1', 'i9', 'mecanica')
+  await quitarInscrito('token', 'a1', 'i9')
+  assert.match(llamadas[0][0], /\/inscritos\/i9\/departamento$/)
+  assert.equal(llamadas[0][1], 'PATCH')
+  assert.deepEqual(JSON.parse(llamadas[0][2]), { departamento: 'mecanica' })
+  assert.match(llamadas[1][0], /\/inscritos\/i9$/)
+  assert.equal(llamadas[1][1], 'DELETE')
 })

@@ -56,5 +56,8 @@ fun iconoDeInteres(id: String): IconoInteres = when (id) {
     "deportes" -> IconoInteres.DEPORTE
     "gastronomia" -> IconoInteres.COMIDA
     "concursos" -> IconoInteres.PREMIO
+    "conferencias" -> IconoInteres.LIBROS
+    "arte" -> IconoInteres.DESTELLOS
+    "cultura" -> IconoInteres.MASCARAS
     else -> IconoInteres.ESTRELLA
 }

@@ -159,3 +159,23 @@ object CambiosAgenda {
         contador.value = contador.value + 1
     }
 }
+
+
+/** Tipo del push que envía el backend al publicar un aviso para todo el campus. */
+const val TIPO_AVISO_CAMPUS = "aviso_campus"
+
+/**
+ * Lee un push de aviso de campus: `tipo = "aviso_campus"`, `avisoId`, `titulo` y `cuerpo` (o `mensaje`).
+ * Devuelve null si no es de ese tipo o si no trae id ni texto.
+ */
+fun leerAvisoCampus(datos: Map<String, String>): com.tecsup.tcweek.data.remote.AvisoCampus? {
+    if (datos["tipo"] != TIPO_AVISO_CAMPUS) return null
+    val id = datos["avisoId"]?.trim().orEmpty()
+    val titulo = datos["titulo"]?.trim().orEmpty().take(110)
+    val cuerpo = (datos["cuerpo"] ?: datos["mensaje"])?.trim().orEmpty().take(400)
+    if (id.isEmpty() || (titulo.isEmpty() && cuerpo.isEmpty())) return null
+    return com.tecsup.tcweek.data.remote.AvisoCampus(
+        id = id, titulo = titulo.ifEmpty { "Nuevo aviso de Tecsup" }, mensaje = cuerpo,
+        publicadoEn = datos["publicadoEn"].orEmpty(), portadaUrl = "", creditoUrl = "", autor = ""
+    )
+}

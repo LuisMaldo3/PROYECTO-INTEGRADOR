@@ -53,16 +53,15 @@ export function DetalleActividad({ token }) {
         <section className="vynk-detalle__bloque"><h3>Detalles</h3>
           <div className="vynk-detalle__ficha"><div><span>Fecha</span><strong>{nombreDia(a.fecha)}</strong></div><div><span>Horario</span><strong>{rangoHoras(a.horaInicio, a.horaFin)}</strong></div>
             <div><span>Ubicación</span><strong>{typeof a.ubicacion === 'string' ? a.ubicacion : a.ubicacion?.nombre || 'Por confirmar'}</strong></div><div><span>Organiza</span><strong>{typeof a.organizador === 'string' ? a.organizador : a.organizador?.nombre || 'Tecsup'}</strong></div>
-            <div><span>Área</span><strong>{a.areaTecsup || 'Todas las áreas'}</strong></div><div><span>Modalidad</span><strong>{a.tipoActividad !== 'competencia' ? 'Actividad' : a.modalidad === 'equipos' ? 'Por equipos' : 'Individual'}</strong></div>{a.categoriaGenero && <div><span>Categoría</span><strong>{etiquetaCategoria(a.categoriaGenero)}</strong></div>}<div><span>Capacidad</span><strong>{a.maximoParticipantes == null ? 'Por confirmar' : `${a.maximoParticipantes} ${a.modalidad === 'equipos' ? 'equipos' : 'participantes'}`}</strong></div>
-            {a.modalidad === 'equipos' && <div><span>Integrantes por equipo</span><strong>Entre 2 y {a.maxIntegrantesEquipo || '—'} estudiantes con inscripción personal</strong></div>}</div>
+            <div><span>Área</span><strong>{a.areaTecsup || 'Todas las áreas'}</strong></div><div><span>Modalidad</span><strong>{a.tipoActividad !== 'competencia' ? 'Actividad' : a.modalidad === 'equipos' ? 'Por departamentos' : 'Individual'}</strong></div>{a.categoriaGenero && <div><span>Categoría</span><strong>{etiquetaCategoria(a.categoriaGenero)}</strong></div>}<div><span>Capacidad</span><strong>{a.maximoParticipantes == null ? 'Por confirmar' : `${a.maximoParticipantes} estudiantes`}</strong></div>
+            {a.modalidad === 'equipos' && <div><span>Equipos</span><strong>Los 5 departamentos de Tecsup{a.maxIntegrantesEquipo ? ` · hasta ${a.maxIntegrantesEquipo} por equipo` : ''}</strong></div>}</div>
         </section>
         {a.encargadosPorArea && Object.keys(a.encargadosPorArea).length > 0 && <section className="vynk-detalle__bloque"><h3>Responsables por área</h3><div className="vynk-encargados-detalle">{Object.entries(a.encargadosPorArea).map(([area, info]) => <p key={area}><strong>{area}</strong><span>{info?.nombre || 'Sin asignar'}</span></p>)}</div></section>}
         {a.requisitos && <section className="vynk-detalle__bloque"><h3>Requisitos</h3><p className="vynk-up-richtext">{typeof a.requisitos === 'string' ? a.requisitos : Array.isArray(a.requisitos) ? a.requisitos.join(' · ') : 'Consulta los requisitos con el organizador.'}</p></section>}
-                {a.tipoActividad === 'competencia' && <section className="vynk-detalle__bloque"><h3>Reglamento</h3><p className="vynk-up-richtext">{a.reglasCompetencia || 'El organizador aún no publicó un reglamento específico.'}</p>
+                {a.tipoActividad === 'competencia' && (a.reglasCompetencia || a.puntosPorPuesto?.length > 0) && <section className="vynk-detalle__bloque"><h3>Reglamento</h3>{a.reglasCompetencia && <p className="vynk-up-richtext">{a.reglasCompetencia}</p>}
           {Array.isArray(a.puntosPorPuesto) && a.puntosPorPuesto.length > 0 && <div className="vynk-detalle__puntos"><strong>Puntos por posición</strong><div>{a.puntosPorPuesto.map((p,i) => <span key={i}>{i+1}.º: {p} pts.</span>)}</div></div>}
           </section>}
-        {a.tipoActividad === 'competencia' && <section className="vynk-detalle__bloque vynk-us22-resultados" aria-label="Resultados oficiales de la competencia">
-          
+        {a.tipoActividad === 'competencia' && oficial.resultado && <section className="vynk-detalle__bloque vynk-us22-resultados" aria-label="Resultados oficiales de la competencia">
           <h3>Resultados y ganadores</h3>
           {oficial.cargando && <p role="status">Cargando resultados…</p>}
           {!oficial.cargando && oficial.error && <p role="status">{oficial.error}</p>}
@@ -77,7 +76,7 @@ export function DetalleActividad({ token }) {
           </>}
         </section>}
         <ComentarioParticipante token={token} actividadId={id}/>
-        <section className="vynk-detalle__bloque vynk-us22-similares" aria-label="Actividades similares">
+        {relacionadas.actividades.length > 0 && <section className="vynk-detalle__bloque vynk-us22-similares" aria-label="Actividades similares">
           <h3>Actividades similares</h3>
           {relacionadas.cargando && <p role="status">Cargando actividades similares…</p>}
           {!relacionadas.cargando && relacionadas.error && <p role="status">{relacionadas.error}</p>}
@@ -86,7 +85,7 @@ export function DetalleActividad({ token }) {
             <img src={urlImagenActividad(item) || imagenTematicaActividad(item)} alt={`Portada de ${item.nombre}`} onError={e => { e.currentTarget.onerror = null; e.currentTarget.src = imagenTematicaActividad(item) }}/>
             <div><strong>{item.nombre}</strong><span>{item.areaTecsup || 'Actividad de Tecsup'}</span></div>
           </a>)}</div>}
-        </section>
+        </section>}
       </div><aside className="vynk-detalle__sidebar">{finalizada ? <div className="vynk-us22-finalizada"><strong>Competencia finalizada</strong><p>Las inscripciones están cerradas. Revisa los resultados en esta página.</p></div> : <FormularioInscripcion actividad={a}/>}</aside></div>
     </>}
   </div>

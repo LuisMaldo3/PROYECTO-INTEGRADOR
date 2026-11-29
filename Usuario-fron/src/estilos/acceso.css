@@ -52,7 +52,7 @@
   flex-direction: column;
   padding: clamp(28px, 4vw, 56px);
 }
-.acceso-panel__marca { display: none; align-items: baseline; gap: 10px; color: var(--tinta); font-size: 1.5rem; }
+.acceso-panel__marca { display: none; align-items: baseline; gap: 10px; color: var(--titulo); font-size: 1.5rem; }
 .acceso-panel__sede { font-size: .85rem; font-weight: 600; color: var(--texto-2); padding-left: 10px; border-left: 1px solid var(--linea-fuerte); }
 .vynk-sheet-body {
   flex: 1;
@@ -68,7 +68,7 @@
 
 .card-title { font-size: 1.9rem; font-weight: 750; }
 .card-subtitle { margin-top: -10px; color: var(--texto-2); }
-.card-subtitle strong { color: var(--tinta); }
+.card-subtitle strong { color: var(--titulo); }
 .card-nota { color: var(--texto-2); font-size: .86rem; text-align: center; }
 
 .vynk-sheet-body form { display: grid; gap: 16px; }
@@ -90,7 +90,7 @@
   color: var(--texto-2);
 }
 .toggle-pass svg { width: 18px; height: 18px; }
-.toggle-pass:hover { background: var(--superficie-2); color: var(--tinta); }
+.toggle-pass:hover { background: var(--superficie-2); color: var(--titulo); }
 .vynk-sheet-body .input-box input { padding-right: 44px; }
 .btn-blue-submit { min-height: 48px; font-size: .95rem; margin-top: 4px; }
 
@@ -108,7 +108,7 @@
   position: absolute; inset: 0;
   display: flex; align-items: center; justify-content: center; gap: 10px;
   background: rgba(255, 255, 255, .85);
-  font-weight: 600; font-size: .88rem; color: var(--tinta);
+  font-weight: 600; font-size: .88rem; color: var(--titulo);
 }
 
 /* Alertas de acceso */
@@ -133,7 +133,7 @@
   background: var(--superficie);
   box-shadow: var(--sombra);
 }
-.alerta-bloqueo .alerta-titulo { font-family: var(--fuente-titulo); font-size: 1.2rem; color: var(--tinta); margin-bottom: 6px; }
+.alerta-bloqueo .alerta-titulo { font-family: var(--fuente-titulo); font-size: 1.2rem; color: var(--titulo); margin-bottom: 6px; }
 
 @media (max-width: 960px) {
   .acceso { grid-template-columns: 1fr; }

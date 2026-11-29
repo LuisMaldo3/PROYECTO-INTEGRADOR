@@ -1,5 +1,6 @@
 import { ADMIN_URL } from '../config.js'
 import { normalizarTorneo } from './torneosOrganizador.js'
+import { leerJson } from './leerJson.js'
 
 /** Error del servidor con el detalle por campo (`errores`) que devuelve Admin-back. */
 export class ErrorTorneo extends Error {
@@ -14,7 +15,7 @@ async function pedir(ruta, token, { signal, metodo = 'GET', cuerpo } = {}) {
     if (e.name === 'AbortError') throw e
     throw new ErrorTorneo(0, `No se pudo conectar con el servidor de competencias (${ADMIN_URL}). Revisa que Admin-back (Django) esté encendido en esa dirección; si usa otra, cámbiala en VITE_ADMIN_URL del archivo .env.local de Usuario-fron.`)
   }
-  const datos = await res.json().catch(() => null)
+  const datos = await leerJson(res)
   if (res.ok) return datos
   if (res.status === 401) throw new ErrorTorneo(401, 'Tu sesión expiró. Inicia sesión nuevamente.')
   if (res.status === 403) throw new ErrorTorneo(403, datos?.mensaje || 'No tienes permiso para esta acción.')

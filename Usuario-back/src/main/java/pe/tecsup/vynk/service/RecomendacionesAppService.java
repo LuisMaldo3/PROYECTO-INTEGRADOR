@@ -27,7 +27,8 @@ import org.springframework.stereotype.Service;
  */
 @Service
 public class RecomendacionesAppService {
-    static final Duration VIGENCIA = Duration.ofMinutes(15);
+    // 5 minutos: una actividad recién publicada por el administrador aparece pronto en «Para ti» de la app.
+    static final Duration VIGENCIA = Duration.ofMinutes(5);
     static final int CUPOS_POCOS = 5;
     private static final ZoneId LIMA = ZoneId.of("America/Lima");
 
@@ -61,7 +62,24 @@ public class RecomendacionesAppService {
         } else {
             List<String> guardados = intereses.deUsuario(disponibilidad.usuarioId(sujeto)).getIntereses();
             misIntereses = guardados == null ? List.of() : guardados;
-            aviso = String.valueOf(base.getOrDefault("aviso", ""));
+            boolean caben = base.get("actividades") instanceof List<?> l && !l.isEmpty();
+            if (caben) {
+                boolean algunaFuera = ((List<Map<String, Object>>) base.get("actividades")).stream()
+                        .anyMatch(a -> Boolean.TRUE.equals(a.get("fueraDeHorasLibres")));
+                aviso = algunaFuera
+                        ? "Elegidas por tus intereses. Las marcadas «Revisa tu horario» no caben enteras en tus horas libres."
+                        : "Elegidas para ti y dentro de tus horas libres (de 08:00 a 21:00).";
+            } else {
+                // Ninguna cabe entera en las horas libres: antes la pantalla quedaba vacía. Se ofrecen las de sus
+                // intereses que no chocan con sus inscripciones, avisando que hay que revisar si puede asistir.
+                Map<String, Object> alterna = agenda.generar(sujeto);
+                boolean hayAlternas = alterna.get("actividades") instanceof List<?> l && !l.isEmpty();
+                if (hayAlternas) base = alterna;
+                aviso = hayAlternas
+                        ? "Ninguna actividad cabe completa en tus horas libres. Estas van con tus intereses y no chocan "
+                          + "con tus inscripciones: revisa si puedes asistir."
+                        : "Por ahora no hay actividades publicadas que encajen contigo. Vuelve más tarde o amplía tus intereses.";
+            }
         }
         List<Map<String, Object>> actividades = base.get("actividades") instanceof List<?> l
                 ? (List<Map<String, Object>>) l : List.of();
@@ -78,6 +96,8 @@ public class RecomendacionesAppService {
         r.put("intereses", misIntereses);
         r.put("total", recomendaciones.size());
         r.put("recomendaciones", recomendaciones);
+        // De tus intereses pero no sugeridas, con el motivo (ya inscrito, sin cupos, fecha pasada…).
+        r.put("ocultas", base.getOrDefault("ocultas", List.of()));
         return r;
     }
 
@@ -112,6 +132,8 @@ public class RecomendacionesAppService {
         } catch (RuntimeException ignorada) { /* sin fecha válida no se etiqueta el día */ }
         if (Boolean.TRUE.equals(a.get("cabeEnHorario")) && a.get("huecoInicio") != null && a.get("huecoFin") != null)
             salida.add("Libre de " + a.get("huecoInicio") + " a " + a.get("huecoFin"));
+        // De tus intereses pero fuera de tus horas libres: la app y la web lo muestran como aviso.
+        if (Boolean.TRUE.equals(a.get("fueraDeHorasLibres"))) salida.add("Revisa tu horario");
         if (a.get("cuposDisponibles") instanceof Number n && n.intValue() > 0 && n.intValue() <= CUPOS_POCOS) {
             String unidad = porEquipos(a) ? (n.intValue() == 1 ? "equipo" : "equipos") : (n.intValue() == 1 ? "cupo" : "cupos");
             salida.add((n.intValue() == 1 ? "Queda 1 " : "Quedan " + n.intValue() + " ") + unidad);
@@ -123,13 +145,15 @@ public class RecomendacionesAppService {
     /** El primer interés del estudiante que aparece en la actividad, con el nombre que usaría él. */
     static String interesCoincidente(Map<String, Object> a, List<String> intereses) {
         if (intereses == null || intereses.isEmpty()) return null;
-        String texto = plano(a.get("nombre") + " " + a.get("descripcion") + " " + a.get("categoriaId") + " "
-                + a.get("categoria") + " " + a.get("areaTecsup"));
+        String texto = TemasInteres.textoDe(a);
         for (String id : intereses) {
             if (id == null || id.isBlank()) continue;
             String tema = SugerenciasAsistenteService.temaDeInteres(id);
-            String nombre = tema == null ? id.strip() : tema;
-            if (contienePalabra(texto, plano(id)) || contienePalabra(texto, plano(nombre))) return nombre;
+            String registrado = TemasInteres.nombreDe(id);
+            String nombre = tema != null ? tema : registrado != null ? registrado.toLowerCase(Locale.ROOT) : id.strip();
+            // Por tema y no solo literal: «deportes» coincide con «Fútbol», «música» con «Concierto».
+            if (contienePalabra(texto, plano(id)) || contienePalabra(texto, plano(nombre))
+                    || TemasInteres.coincide(texto, id)) return nombre;
         }
         return null;
     }

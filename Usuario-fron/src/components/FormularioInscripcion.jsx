@@ -1,25 +1,72 @@
 import { useEffect, useState } from 'react'
 import { hoyISO } from '../services/presentacion'
-import { cancelarInscripcion, inscribirme, unirmeEquipo, verMiInscripcion } from '../services/inscripcionesService'
+import { cancelarInscripcion, inscribirme, verMiInscripcion } from '../services/inscripcionesService'
+import Escudo from './Escudo'
 
-/** Inscripción: solo se confirma cuando responde el servidor. */
+/** Tarjeta del equipo: en las competencias por equipos, cada departamento de Tecsup es un equipo. */
+function EquipoDepartamento({ departamento, nombre, detalle }) {
+  return (
+    <div className="inscripcion-equipo">
+      {departamento ? <Escudo id={departamento} tam={40} decorativo /> : <span className="inscripcion-equipo__vacio" aria-hidden="true">?</span>}
+      <div>
+        <small>{departamento ? 'Tu equipo' : 'Equipo por asignar'}</small>
+        <strong>{departamento ? nombre : 'Sin departamento todavía'}</strong>
+        {detalle && <p>{detalle}</p>}
+      </div>
+    </div>
+  )
+}
+
+/** Respuesta de «mi inscripción» → estado de pantalla (incluye el equipo previsto antes de inscribirse). */
+const leer = (r) => ({
+  inscrito: Boolean(r.inscrito),
+  detalle: r.detalle || null,
+  previsto: r.inscrito ? null : { departamento: r.departamento || null, departamentoNombre: r.departamentoNombre || null },
+  // Sin área registrada: el servidor manda los cinco departamentos para que el estudiante elija el suyo.
+  opciones: !r.inscrito && r.eligeDepartamento && Array.isArray(r.departamentos) ? r.departamentos : [],
+})
+
+/** Los cinco departamentos como tarjetas con escudo: el estudiante toca el suyo y entra a ese equipo al inscribirse. */
+function ElegirDepartamento({ opciones, elegido, onElegir, deshabilitado }) {
+  return (
+    <fieldset className="inscripcion-deptos" disabled={deshabilitado}>
+      <legend><strong>¿De qué departamento eres?</strong><small>Te unirás a su equipo al inscribirte. Elige el de tu carrera.</small></legend>
+      <div className="inscripcion-deptos__lista" role="radiogroup">
+        {opciones.map(o => (
+          <label key={o.id} className={`inscripcion-depto${elegido === o.id ? ' is-elegido' : ''}`}>
+            <input type="radio" name="departamento" value={o.id} checked={elegido === o.id} onChange={() => onElegir(o.id)} />
+            <Escudo id={o.id} tam={32} decorativo />
+            <span><strong>{o.nombre}</strong><small>{o.area}</small></span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  )
+}
+
+/**
+ * Inscripción: solo se confirma cuando responde el servidor.
+ * Competencias por equipos: el equipo es el departamento del estudiante (según su área de Tecsup); no hay que crear
+ * equipos ni compartir códigos. Si aún no tiene área, elige uno de los cinco departamentos y entra a ese equipo al
+ * momento. Si hace falta, el organizador de su departamento lo mueve o lo quita.
+ */
 export function FormularioInscripcion({ actividad }) {
-  const [estado, setEstado] = useState({ cargando: true, inscrito: false, capitan: false, detalle: null, error: '', aviso: '' })
-  const [modo, setModo] = useState('crear')
-  const [nombreEquipo, setNombreEquipo] = useState('')
-  const [codigoEquipo, setCodigoEquipo] = useState('')
-  const [codigoGenerado, setCodigoGenerado] = useState('')
+  const [estado, setEstado] = useState({ cargando: true, inscrito: false, detalle: null, previsto: null, error: '', aviso: '' })
   const [procesando, setProcesando] = useState(false)
+  const [departamento, setDepartamento] = useState('')
   const esEquipo = actividad.tipoActividad === 'competencia' && actividad.modalidad === 'equipos'
   const agotado = Number(actividad.cuposDisponibles) === 0 && actividad.cuposDisponibles != null
   const inscripcionCerrada = actividad.estado === 'cancelada' || (actividad.fecha && actividad.fecha < hoyISO())
 
+  const faltaElegir = esEquipo && !estado.inscrito && !estado.previsto?.departamento && (estado.opciones || []).length > 0
+  const faltaDepartamento = faltaElegir && !departamento
+  const nombreElegido = (estado.opciones || []).find(o => o.id === departamento)?.nombre || ''
+
   useEffect(() => {
     const ctrl = new AbortController()
-    setCodigoGenerado('')
-    setEstado({ cargando: true, inscrito: false, capitan: false, detalle: null, error: '', aviso: '' })
+    setEstado({ cargando: true, inscrito: false, detalle: null, previsto: null, error: '', aviso: '' })
     verMiInscripcion(actividad.id, ctrl.signal)
-      .then(r => { if (!ctrl.signal.aborted) setEstado({ cargando: false, inscrito: Boolean(r.inscrito), capitan: Boolean(r.capitan), detalle: r.detalle || null, error: '', aviso: '' }) })
+      .then(r => { if (!ctrl.signal.aborted) setEstado({ cargando: false, ...leer(r), error: '', aviso: '' }) })
       .catch(e => { if (!ctrl.signal.aborted) setEstado(s => ({ ...s, cargando: false, error: e.message })) })
     return () => ctrl.abort()
   }, [actividad.id])
@@ -27,38 +74,54 @@ export function FormularioInscripcion({ actividad }) {
   async function ejecutar(accion, tipo) {
     setProcesando(true); setEstado(s => ({ ...s, error: '', aviso: '' }))
     try {
-      const resultado = await accion()
+      await accion()
       const actual = await verMiInscripcion(actividad.id)
-      setEstado(s => ({ ...s, inscrito: Boolean(actual.inscrito), capitan: Boolean(actual.capitan), detalle: actual.detalle || null,
-        error: '', aviso: tipo === 'cancelar' ? 'Tu inscripción se canceló correctamente.' : 'Inscripción confirmada. Ya puedes verla en Mi agenda.' }))
-      if (resultado.codigoEquipo) setCodigoGenerado(resultado.codigoEquipo)
+      setEstado(s => ({ ...s, ...leer(actual), error: '',
+        aviso: tipo === 'cancelar' ? 'Tu inscripción se canceló correctamente.' : 'Inscripción confirmada. Ya puedes verla en Mi agenda.' }))
     } catch (e) { setEstado(s => ({ ...s, error: e.message })) }
     finally { setProcesando(false) }
   }
 
+  const d = estado.detalle
+  const companeros = Number(d?.companeros ?? 0)
   return <section className="vynk-detalle__registro" id="inscripcion" aria-labelledby="vynk-inscripcion-title">
-    <div className="vynk-detalle__registro-head"><h2 id="vynk-inscripcion-title">{estado.inscrito ? 'Ya estás inscrito' : 'Inscripción'}</h2>
-      {esEquipo && !estado.inscrito && <p>Crea un equipo o únete con el código que te dio el capitán. Cada integrante confirma su inscripción con su propia cuenta.</p>}</div>
+    <div className="vynk-detalle__registro-head">
+      <h2 id="vynk-inscripcion-title">{estado.inscrito ? 'Ya estás inscrito' : 'Inscripción'}</h2>
+      {esEquipo && !estado.inscrito && !inscripcionCerrada && <p>Compites por tu departamento. Solo confirma tu inscripción: quedarás en el equipo de tu área.</p>}
+    </div>
+
     {estado.cargando ? <p role="status" className="vynk-up-message">Comprobando tu inscripción…</p>
-      : estado.inscrito ? <div className="vynk-detalle__registrado"><strong>Inscripción confirmada</strong><p>{estado.detalle?.nombreEquipo ? `Equipo: ${estado.detalle.nombreEquipo}` : 'La verás en tu agenda.'}</p>
-          {esEquipo && <p className="vynk-up-message">Cada integrante debe entrar con su cuenta y confirmar con el código del equipo.</p>}
-          {esEquipo && <p className="vynk-up-message"><strong>{estado.detalle?.integrantesConfirmados ?? 1}</strong> integrante(s) con inscripción personal · {estado.detalle?.equipoHabilitado ? 'Equipo habilitado para competir' : 'Debe haber al menos 2 inscripciones confirmadas para competir'}</p>}
-          {esEquipo && codigoGenerado && <div className="vynk-up-codigo"><span>Código del equipo para tus integrantes</span><code>{codigoGenerado}</code><button type="button" onClick={() => navigator.clipboard?.writeText(codigoGenerado)}>Copiar código</button></div>}
-          {actividad.tipoActividad === 'competencia' && !estado.detalle?.areaVerificada && <p className="vynk-up-message">Tu área de Tecsup aún no está verificada. Esto no afecta tu inscripción.</p>}
+
+      : estado.inscrito ? <div className="vynk-detalle__registrado">
+          {esEquipo
+            ? <EquipoDepartamento departamento={d?.departamento} nombre={d?.departamentoNombre}
+                detalle={d?.departamento
+                  ? (companeros === 0 ? 'Eres el primer inscrito de tu departamento.' : `${companeros} ${companeros === 1 ? 'compañero inscrito' : 'compañeros inscritos'} en tu equipo.`)
+                  : 'Tu inscripción está confirmada; el organizador revisará tu departamento.'} />
+            : <><strong>Inscripción confirmada</strong><p>La verás en tu agenda.</p></>}
           <div className="vynk-detalle__registro-actions"><a className="vynk-up-btn vynk-up-btn--primary" href="#/agenda">Ir a mi agenda</a>
-            <button type="button" className="vynk-up-btn vynk-up-btn--outline" disabled={procesando} onClick={() => { if (window.confirm(esEquipo && estado.capitan ? 'Eres capitán: cancelar tu inscripción cancelará la inscripción de TODO el equipo. ¿Deseas continuar?' : '¿Seguro que deseas cancelar tu inscripción?')) ejecutar(() => cancelarInscripcion(actividad.id), 'cancelar') }}>Cancelar inscripción</button></div>
+            <button type="button" className="vynk-up-btn vynk-up-btn--outline" disabled={procesando}
+              onClick={() => { if (window.confirm('¿Seguro que deseas cancelar tu inscripción?')) ejecutar(() => cancelarInscripcion(actividad.id), 'cancelar') }}>Cancelar inscripción</button></div>
         </div>
+
+      : inscripcionCerrada ? <div className="inscripcion-cerrada" role="status">
+          <strong>Inscripciones cerradas</strong>
+          <p>{actividad.estado === 'cancelada' ? 'Esta actividad fue cancelada.' : 'La fecha de esta actividad ya pasó.'}</p>
+        </div>
+
       : <div className="vynk-detalle__registro-form">
-        {esEquipo && <><div className="vynk-up-tabs" role="group" aria-label="Forma de inscripción de equipo"><button type="button" aria-pressed={modo === 'crear'} onClick={() => setModo('crear')}>Crear equipo</button><button type="button" aria-pressed={modo === 'unir'} onClick={() => setModo('unir')}>Unirme a un equipo</button></div>
-          <label className="vynk-up-field">{modo === 'crear' ? 'Nombre de tu equipo' : 'Código privado del equipo'}
-            <input type="text" maxLength={modo === 'crear' ? 70 : 100} value={modo === 'crear' ? nombreEquipo : codigoEquipo} onChange={e => modo === 'crear' ? setNombreEquipo(e.target.value) : setCodigoEquipo(e.target.value)} placeholder={modo === 'crear' ? 'Ej. Innovadores Digitales' : 'Código que te dio el capitán'} /></label></>}
-        <button type="button" className="vynk-up-btn vynk-up-btn--primary vynk-up-btn--full"
-          disabled={procesando || inscripcionCerrada || (agotado && (!esEquipo || modo === 'crear')) || (esEquipo && (modo === 'crear' ? nombreEquipo.trim().length < 3 : codigoEquipo.trim().length < 10))}
-          onClick={() => ejecutar(() => esEquipo && modo === 'unir' ? unirmeEquipo(actividad.id, codigoEquipo.trim()) : inscribirme(actividad.id, nombreEquipo.trim()), 'inscribir')}>
-          {procesando ? 'Procesando tu inscripción…' : inscripcionCerrada ? 'Inscripciones cerradas' : agotado && (!esEquipo || modo === 'crear') ? 'Cupos agotados' : esEquipo ? (modo === 'crear' ? 'Registrar equipo y confirmar mi inscripción' : 'Confirmar mi inscripción individual al equipo') : 'Confirmar inscripción'}
-        </button>
-        
-      </div>}
+          {esEquipo && (estado.previsto?.departamento
+            ? <EquipoDepartamento departamento={estado.previsto.departamento} nombre={estado.previsto.departamentoNombre} detalle="Según tu área de Tecsup." />
+            : (estado.opciones || []).length > 0
+              ? <ElegirDepartamento opciones={estado.opciones} elegido={departamento} onElegir={setDepartamento} deshabilitado={procesando} />
+              : <EquipoDepartamento detalle="Elige tu departamento al inscribirte." />)}
+          <button type="button" className="vynk-up-btn vynk-up-btn--primary vynk-up-btn--full" disabled={procesando || agotado || faltaDepartamento}
+            onClick={() => ejecutar(() => inscribirme(actividad.id, '', faltaElegir ? departamento : ''), 'inscribir')}>
+            {procesando ? 'Procesando tu inscripción…' : agotado ? 'Cupos agotados'
+              : faltaDepartamento ? 'Elige tu departamento' : faltaElegir ? `Unirme al equipo ${nombreElegido}` : 'Inscribirme'}
+          </button>
+        </div>}
+
     {estado.error && <p role="alert" className="vynk-up-message vynk-up-message--error">{estado.error}</p>}
     {estado.aviso && <p role="status" className="vynk-up-message vynk-up-message--ok">{estado.aviso}</p>}
   </section>

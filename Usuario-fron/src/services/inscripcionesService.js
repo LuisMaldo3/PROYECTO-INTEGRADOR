@@ -1,5 +1,7 @@
 import { API_URL } from '../config'
 import { leerSesion } from './authService'
+import { leerJson } from './leerJson.js'
+import { mensajeHttp } from './errores.js'
 
 async function consultar(ruta, { method = 'GET', body, signal } = {}) {
   const token = leerSesion()?.token
@@ -11,16 +13,18 @@ async function consultar(ruta, { method = 'GET', body, signal } = {}) {
     ...(body ? { body: JSON.stringify(body) } : {}),
   }) }
   catch (e) { if (e.name === 'AbortError') throw e; throw new Error('No hay conexión con el servidor de inscripciones.') }
-  const datos = await respuesta.json().catch(() => null)
+  const datos = await leerJson(respuesta)
   if (!respuesta.ok) {
     if (respuesta.status === 401) throw new Error('Tu sesión expiró. Inicia sesión otra vez.')
-    throw new Error(datos?.message || datos?.mensaje || datos?.detail || `Error HTTP ${respuesta.status}. Revisa cupos y requisitos.`)
+    throw new Error(datos?.message || datos?.mensaje || datos?.detail || mensajeHttp('No se pudo completar la inscripción', respuesta.status))
   }
   return datos
 }
 const base = (id) => `/api/actividades/${encodeURIComponent(id)}`
 export const verMiInscripcion = (id, signal) => consultar(`${base(id)}/mi-inscripcion`, { signal })
-export const inscribirme = (id, nombreEquipo = '') => consultar(`${base(id)}/inscripcion`, { method: 'POST', body: { nombreEquipo } })
+// En competencias por departamentos, quien aún no tiene área elige la suya aquí (td, quimica, mecanica, electricidad, dpg).
+export const inscribirme = (id, nombreEquipo = '', departamento = '') =>
+  consultar(`${base(id)}/inscripcion`, { method: 'POST', body: departamento ? { nombreEquipo, departamento } : { nombreEquipo } })
 export const unirmeEquipo = (id, codigoEquipo) => consultar(`${base(id)}/unirse-equipo`, { method: 'POST', body: { codigoEquipo } })
 export const cancelarInscripcion = (id) => consultar(`${base(id)}/inscripcion`, { method: 'DELETE' })
 export const consultarResultados = (signal) => consultar('/api/competencias/resultados', { signal })

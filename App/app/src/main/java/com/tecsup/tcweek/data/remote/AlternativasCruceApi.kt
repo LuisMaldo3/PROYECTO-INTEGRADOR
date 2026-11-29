@@ -36,7 +36,7 @@ object AlternativasCruceApi {
             if (estado !in 200..299) throw IllegalStateException(when (estado) {
                 401 -> "Tu sesión expiró. Inicia sesión nuevamente."
                 404 -> "Este cruce ya no está disponible. Actualiza tu agenda."
-                else -> "No se pudieron obtener las alternativas (HTTP $estado)."
+                else -> mensajeHttp("No se pudieron obtener las alternativas", estado)
             })
             conn.inputStream.bufferedReader().use { it.readText() }
         } finally { conn.disconnect() }

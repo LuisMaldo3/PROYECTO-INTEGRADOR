@@ -114,10 +114,8 @@ public class AgendaSugeridaService {
                 "inscripciones", inscripciones, "actividades", propuesta, "total", propuesta.size());
     }
 
+    /** Con cuántos intereses del estudiante coincide la actividad, por tema (deportes ↔ fútbol, vóley…). */
     static int relevancia(Map<String, Object> a, List<String> intereses) {
-        String texto = (valor(a.get("nombre")) + " " + valor(a.get("descripcion")) + " "
-                + valor(a.get("categoriaId"))).toLowerCase(Locale.ROOT);
-        return (int) intereses.stream().filter(i -> i != null && !i.isBlank()
-                && texto.contains(i.toLowerCase(Locale.ROOT))).count();
+        return TemasInteres.afinidad(a, intereses);
     }
 }

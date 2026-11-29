@@ -24,13 +24,32 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.tecsup.tcweek.ui.theme.VynkBlue
+import com.tecsup.tcweek.ui.theme.VynkError
+import com.tecsup.tcweek.ui.theme.VynkLine
+import com.tecsup.tcweek.ui.theme.VynkMuted
+import com.tecsup.tcweek.ui.theme.VynkNavy
+import com.tecsup.tcweek.ui.theme.VynkOk
+import com.tecsup.tcweek.ui.theme.VynkText
+import com.tecsup.tcweek.ui.theme.VynkWarn
+import com.tecsup.tcweek.ui.theme.ColorSeccion
+import com.tecsup.tcweek.ui.theme.VynkSurface2
+import com.tecsup.tcweek.ui.theme.VynkWarnSoft
+import com.tecsup.tcweek.ui.theme.tonoSuave
 
 /** Piezas compartidas por Catálogo y Agenda. */
 
-internal val ColorMarino = com.tecsup.tcweek.ui.theme.VynkNavy
-internal val ColorGris = Color(0xFF55657E)
-internal val ColorBorde = com.tecsup.tcweek.ui.theme.VynkLine
-internal val ColorAzul = Color(0xFF1557D0)
+internal val ColorMarino get() = com.tecsup.tcweek.ui.theme.VynkNavy
+internal val ColorGris get() = VynkMuted
+internal val ColorBorde get() = com.tecsup.tcweek.ui.theme.VynkLine
+internal val ColorAzul get() = VynkBlue
+
+/** Color de acento de una categoría (el mismo de su etiqueta): para puntos y bordes. */
+fun colorCategoria(estilo: EstiloCategoria): Color = when (estilo.clase) {
+    ClaseCategoria.CULTURAL -> ColorSeccion.PARA_TI
+    ClaseCategoria.CONCURSO -> VynkWarn
+    ClaseCategoria.OTRA -> VynkBlue
+}
 
 /** Categoría con los colores del cartel del T&C Week: azul para lo cultural y verde azulado para los concursos. */
 @Composable
@@ -40,13 +59,13 @@ fun EtiquetaCategoria(estilo: EstiloCategoria) {
     val icono: ImageVector
     when (estilo.clase) {
         ClaseCategoria.CULTURAL -> {
-            fondo = Color(0xFFF3ECFF); texto = Color(0xFF5B34C7); icono = Icons.Filled.TheaterComedy
+            texto = ColorSeccion.PARA_TI; fondo = tonoSuave(texto); icono = Icons.Filled.TheaterComedy
         }
         ClaseCategoria.CONCURSO -> {
-            fondo = Color(0xFFFFF4E0); texto = Color(0xFF8A4F00); icono = Icons.Filled.EmojiEvents
+            texto = VynkWarn; fondo = VynkWarnSoft; icono = Icons.Filled.EmojiEvents
         }
         ClaseCategoria.OTRA -> {
-            fondo = Color(0xFFDDE4EE); texto = Color(0xFF14213D); icono = Icons.Filled.Star
+            fondo = VynkSurface2; texto = VynkText; icono = Icons.Filled.Star
         }
     }
     Surface(color = fondo, shape = RoundedCornerShape(50)) {
@@ -84,8 +103,8 @@ fun DatoConIcono(icono: ImageVector, texto: String) {
 
 /** Color del texto de los cupos según el tono. */
 fun TonoCupos.color(): Color = when (this) {
-    TonoCupos.OK -> Color(0xFF12805C)
-    TonoCupos.POCO -> Color(0xFF9A5B00)
-    TonoCupos.AGOTADO -> Color(0xFFC0322B)
+    TonoCupos.OK -> VynkOk
+    TonoCupos.POCO -> VynkWarn
+    TonoCupos.AGOTADO -> VynkError
     TonoCupos.NEUTRO -> ColorGris
 }

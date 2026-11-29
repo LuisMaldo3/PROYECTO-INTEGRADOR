@@ -45,7 +45,7 @@ object AsistenteApi {
             conexion.readTimeout = 8000
             conexion.setRequestProperty("Authorization", "Bearer $token")
             val status = conexion.responseCode
-            if (status !in 200..299) return@withContext "No se pudo verificar el backend (HTTP $status)"
+            if (status !in 200..299) return@withContext mensajeHttp("No se pudo verificar el backend", status)
             val json = JSONObject(conexion.inputStream.bufferedReader().use { it.readText() })
             if (json.optString("mongodb") != "conectado") "⚠ MongoDB sin conexión"
             else "✓ MongoDB · ${json.optInt("actividadesPublicadas")} actividades publicadas · Gemini ${if (json.optBoolean("geminiConfigurado")) "configurado" else "no configurado"}"
@@ -63,7 +63,7 @@ object AsistenteApi {
             conexion.readTimeout = 12000
             conexion.setRequestProperty("Authorization", "Bearer $token")
             val status = conexion.responseCode
-            if (status !in 200..299) throw IllegalStateException("No se pudo recuperar el historial (HTTP $status).")
+            if (status !in 200..299) throw IllegalStateException(mensajeHttp("No se pudo recuperar el historial", status))
             val json = JSONObject(conexion.inputStream.bufferedReader().use { it.readText() })
             val mensajes = json.optJSONArray("mensajes") ?: throw IllegalStateException("El servidor devolvió un historial inválido.")
             (0 until minOf(mensajes.length(), 24)).mapNotNull { n ->
@@ -86,7 +86,7 @@ object AsistenteApi {
             conexion.readTimeout = 12000
             conexion.setRequestProperty("Authorization", "Bearer $token")
             val status = conexion.responseCode
-            if (status !in 200..299) throw IllegalStateException("No se pudo borrar la conversación (HTTP $status).")
+            if (status !in 200..299) throw IllegalStateException(mensajeHttp("No se pudo borrar la conversación", status))
         } finally { conexion.disconnect() }
     }
 
@@ -112,7 +112,7 @@ object AsistenteApi {
         try {
             conexion.requestMethod = "POST"
             conexion.connectTimeout = 8000
-            conexion.readTimeout = 25000
+            conexion.readTimeout = 60000 // la IA puede tardar ~40 s en «pensar»
             conexion.doOutput = true
             conexion.setRequestProperty("Authorization", "Bearer $token")
             conexion.setRequestProperty("Content-Type", "application/json; charset=utf-8")
@@ -129,7 +129,7 @@ object AsistenteApi {
                     404 -> "El servidor no tiene el nuevo servicio del asistente. Actualiza Spring Boot."
                     409 -> "La conversación se reinició en otro dispositivo. Vuelve a abrir el chat."
                     503 -> "MongoDB no está disponible. Comprueba la conexión del backend."
-                    else -> "No se pudo consultar el asistente (HTTP $status)."
+                    else -> mensajeHttp("No se pudo consultar el asistente", status)
                 }
                 throw ErrorAsistente(status, mensaje)
             }

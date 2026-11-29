@@ -30,7 +30,13 @@ public class OrganizadorCuposService {
         for (Inscripcion i : confirmadas) porAlumno.put(i.getEstudianteId(), i);
         long habilitados = confirmadas.stream().filter(OrganizadorCuposService::esCapitan)
                 .filter(c -> equipoConfirmado(c, porAlumno)).count();
-        long ocupados = equipos ? registrados : alumnos;
+        // Equipos por departamento: cada estudiante ocupa un cupo y cada departamento con inscritos es un equipo.
+        // Solo las competencias antiguas (capitán + código) cuentan cupos por equipo.
+        boolean legado = equipos && registrados > 0;
+        long departamentos = confirmadas.stream().filter(Departamentos::esDeDepartamento)
+                .map(Inscripcion::getEquipoId).filter(equipo -> equipo != null && !equipo.isBlank()).distinct().count();
+        if (equipos && !legado) { registrados = departamentos; habilitados = departamentos; }
+        long ocupados = legado ? registrados : alumnos;
         Integer capacidad = capacidad(actividad.get("maximoParticipantes"));
         resultado.put("participantesTotales", alumnos);
         resultado.put("participantesCompetitivos", equipos ? habilitados : alumnos);
@@ -40,7 +46,7 @@ public class OrganizadorCuposService {
         resultado.put("equiposConfirmados", equipos ? habilitados : 0L);
         resultado.put("equiposPendientes", equipos ? registrados - habilitados : 0L);
         resultado.put("cuposOcupados", ocupados);
-        resultado.put("unidadCupo", equipos ? "equipos" : "estudiantes");
+        resultado.put("unidadCupo", legado ? "equipos" : "estudiantes");
         resultado.put("cuposDisponibles", capacidad == null ? null : Math.max(0L, (long) capacidad - ocupados));
         resultado.put("capacidadConfirmada", capacidad != null);
         return resultado;

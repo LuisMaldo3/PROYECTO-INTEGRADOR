@@ -1,4 +1,5 @@
 import { API_URL } from '../config.js'
+import { leerJson } from './leerJson.js'
 
 /** Error de la API de intereses. `estado` es el código HTTP (0 si no hubo conexión). */
 export class ErrorIntereses extends Error {
@@ -21,7 +22,7 @@ async function pedir(ruta, token, { metodo = 'GET', cuerpo, signal } = {}) {
     if (signal?.aborted) throw error
     throw new ErrorIntereses('No se pudo conectar con el servidor. Revisa tu conexión.', 0)
   }
-  const datos = await respuesta.json().catch(() => null)
+  const datos = await leerJson(respuesta)
   if (!respuesta.ok) {
     const mensaje =
       respuesta.status === 401

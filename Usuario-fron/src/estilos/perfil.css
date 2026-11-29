@@ -36,7 +36,7 @@
 .resumen-intereses { display: grid; gap: 14px; justify-items: start; }
 .resumen-intereses__texto { color: var(--texto-2); font-size: .9rem; }
 .resumen-intereses__lista { display: flex; flex-wrap: wrap; gap: 8px; }
-.chip-interes { background: var(--azul-suave); color: var(--tinta); border-color: transparent; min-height: 32px; padding: 4px 12px; font-size: .84rem; }
+.chip-interes { background: var(--azul-suave); color: var(--titulo); border-color: transparent; min-height: 32px; padding: 4px 12px; font-size: .84rem; }
 .chip-interes svg { color: var(--azul); }
 
 /* ---------- Mis intereses ---------- */
@@ -57,7 +57,7 @@
 .interes--esqueleto { min-height: 72px; border: 0; }
 .interes__icono { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 10px; background: var(--superficie-2); color: var(--texto-2); }
 .interes__texto { display: grid; gap: 1px; }
-.interes__texto strong { font-size: .92rem; color: var(--tinta); }
+.interes__texto strong { font-size: .92rem; color: var(--titulo); }
 .interes__texto small { font-size: .78rem; color: var(--texto-2); }
 .interes__marca { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; border: 1.5px solid var(--linea-fuerte); color: #fff; }
 .interes--marcado { border-color: var(--azul); background: var(--azul-suave); }
@@ -93,4 +93,47 @@
   .perfil-presentacion h2 { font-size: 1.15rem; }
   .perfil-presentacion p { font-size: .86rem; }
   .perfil-seccion { padding: 18px; }
+}
+
+/* =====================================================================
+   Perfil del estudiante como página de ajustes (mismo lenguaje que el panel de administración)
+   ===================================================================== */
+.perfil-est { display: grid; gap: 18px; max-width: 960px; }
+.perfil-est__cabecera { display: flex; align-items: center; gap: 18px; padding: 22px 24px; background: var(--superficie); border: 1px solid var(--linea); border-radius: 16px; box-shadow: var(--sombra); }
+.perfil-est__avatar { display: grid; place-items: center; flex: none; width: 64px; height: 64px; border-radius: 50%; background: var(--tinta); color: #fff; font: 700 1.25rem/1 var(--fuente-titulo); letter-spacing: .02em; }
+[data-tema='oscuro'] .perfil-est__avatar { background: var(--azul); color: #0b1424; }
+.perfil-est__identidad { display: grid; gap: 2px; min-width: 0; }
+.perfil-est__titulo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.perfil-est__titulo h1 { margin: 0; font-size: 1.4rem; line-height: 1.2; color: var(--titulo); }
+.perfil-est__correo { margin: 0; font-size: .92rem; color: var(--texto-2); overflow-wrap: anywhere; }
+.perfil-est__nota { margin: 2px 0 0; font-size: .78rem; color: var(--texto-3); }
+
+.perfil-est__tarjeta { padding: 6px 24px; background: var(--superficie); border: 1px solid var(--linea); border-radius: 16px; }
+.perfil-est__tarjeta > h2 { margin: 16px 0 6px; font-size: .75rem; font-family: var(--fuente); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--texto-3); }
+.perfil-est__fila { display: grid; grid-template-columns: minmax(200px, 280px) minmax(0, 1fr); align-items: center; gap: 10px 32px; padding: 18px 0; }
+.perfil-est__fila + .perfil-est__fila { border-top: 1px solid var(--linea); }
+.perfil-est__texto h3 { margin: 0; font-size: .98rem; color: var(--titulo); }
+.perfil-est__texto h3 label { font: inherit; color: inherit; }
+.perfil-est__texto p { margin: 3px 0 0; font-size: .85rem; line-height: 1.5; color: var(--texto-2); }
+.perfil-est__control { min-width: 0; display: grid; gap: 8px; justify-items: start; }
+.perfil-est .resumen-intereses { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.perfil-est .resumen-intereses__lista { margin: 0; }
+.perfil-est__clave { display: flex; flex-wrap: wrap; gap: 10px; width: 100%; }
+.perfil-est__clave input { flex: 1 1 220px; max-width: 340px; min-height: 42px; padding: 0 12px; border: 1px solid var(--linea-fuerte); border-radius: 10px; background: var(--superficie); color: var(--texto); font: inherit; }
+.perfil-est__clave input:focus { outline: 3px solid color-mix(in srgb, var(--azul) 25%, transparent); border-color: var(--azul); }
+.perfil-est__boton { min-height: 42px; padding: 0 18px; border: 0; border-radius: 10px; background: var(--azul); color: #fff; font-weight: 700; cursor: pointer; }
+.perfil-est__boton:hover:not(:disabled) { background: var(--azul-hover); }
+.perfil-est__boton:disabled { opacity: .6; cursor: default; }
+.perfil-est__mensaje { margin: 0; padding: 8px 12px; border-radius: 10px; font-size: .85rem; }
+.perfil-est__mensaje--ok { background: var(--ok-suave); color: var(--ok); }
+.perfil-est__mensaje--error { background: var(--error-suave); color: var(--error); }
+.perfil-est__salir { min-height: 42px; padding: 0 18px; border: 1px solid color-mix(in srgb, var(--error) 40%, var(--linea)); border-radius: 10px; background: transparent; color: var(--error); font-weight: 700; cursor: pointer; }
+.perfil-est__salir:hover { background: var(--error-suave); }
+
+@media (max-width: 760px) {
+  .perfil-est__cabecera { padding: 18px 16px; gap: 14px; }
+  .perfil-est__avatar { width: 52px; height: 52px; font-size: 1.05rem; }
+  .perfil-est__tarjeta { padding: 4px 16px; }
+  .perfil-est__fila { grid-template-columns: 1fr; gap: 10px; }
+  .perfil-est__clave input { max-width: none; }
 }

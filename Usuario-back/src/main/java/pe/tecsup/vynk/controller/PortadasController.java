@@ -1,5 +1,6 @@
 package pe.tecsup.vynk.controller;
 
+import pe.tecsup.vynk.service.GeneradorImagenGemini;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mongodb.client.gridfs.GridFSBucket;
@@ -17,7 +18,6 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
-import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -57,7 +57,7 @@ public class PortadasController {
     private final ObjectMapper mapper;
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
     @Value("${GEMINI_API_KEY:}") private String geminiKey;
-    @Value("${GEMINI_IMAGE_MODEL:gemini-2.5-flash-image}") private String geminiModel;
+    @Value("${GEMINI_IMAGE_MODEL:gemini-3.1-flash-image}") private String geminiModel;
 
     public PortadasController(MongoTemplate mongo, ObjectMapper mapper) {
         this.mongo = mongo;
@@ -155,54 +155,21 @@ public class PortadasController {
         if (geminiKey == null || geminiKey.isBlank()) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Configura GEMINI_API_KEY en Usuario-back. También puedes buscar una fotografía.");
         }
-        String modelo = geminiModel.matches("[A-Za-z0-9._-]{3,80}") ? geminiModel : "gemini-2.5-flash-image";
         String prompt = "Crea una fotografía editorial REALISTA y profesional para la portada horizontal 16:9 " +
                 "de una actividad de un instituto tecnológico en Perú llamada: '" + titulo + "'. " +
                 "Escena auténtica y contextual al nombre, con estudiantes jóvenes adultos participando " +
                 "en esa actividad, luz natural y composición moderna. SIN letras, SIN logotipos, " +
                 "SIN marcas de agua añadidas. Fotografía apta para un sitio académico.";
+        GeneradorImagenGemini.Imagen imagen = GeneradorImagenGemini.generar(http, mapper, geminiKey, geminiModel, prompt);
         try {
-            String body = mapper.writeValueAsString(Map.of(
-                    "contents", List.of(Map.of("parts", List.of(Map.of("text", prompt)))),
-                    "generationConfig", Map.of("responseModalities", List.of("TEXT", "IMAGE"))));
-            HttpRequest request = HttpRequest.newBuilder(URI.create(
-                    "https://generativelanguage.googleapis.com/v1beta/models/" + modelo + ":generateContent"))
-                    .timeout(Duration.ofSeconds(100)).header("x-goog-api-key", geminiKey)
-                    .header("Content-Type", "application/json; charset=UTF-8")
-                    .POST(HttpRequest.BodyPublishers.ofString(body)).build();
-            HttpResponse<String> r = http.send(request, HttpResponse.BodyHandlers.ofString());
-            if (r.statusCode() != 200) {
-                throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
-                        "Gemini no generó la imagen (HTTP " + r.statusCode() + "). Revisa el acceso, créditos o modelo; usa buscar fotografía como alternativa.");
-            }
-            JsonNode candidatos = mapper.readTree(r.body()).path("candidates");
-            for (JsonNode candidato : candidatos) {
-                for (JsonNode parte : candidato.path("content").path("parts")) {
-                    JsonNode inline = parte.path("inlineData");
-                    if (inline.isMissingNode()) inline = parte.path("inline_data");
-                    String encoded = inline.path("data").asText("");
-                    String mime = inline.path("mimeType").asText(inline.path("mime_type").asText("image/png"));
-                    if (encoded.isBlank()) continue;
-                    if (!List.of("image/png", "image/jpeg", "image/webp").contains(mime)) continue;
-                    if (encoded.length() > 11_000_000) throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "La imagen generada es demasiado grande.");
-                    byte[] bytes = Base64.getDecoder().decode(encoded);
-                    if (bytes.length == 0 || bytes.length > 8 * 1024 * 1024)
-                        throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "La imagen generada es demasiado grande.");
-                    GridFSBucket gridfs = GridFSBuckets.create(mongo.getDb());
-                    ObjectId archivo = gridfs.uploadFromStream("vynk-portada-" + System.currentTimeMillis(),
-                            new ByteArrayInputStream(bytes), new GridFSUploadOptions().metadata(new Document("contentType", mime)));
-                    return Map.of("portada", Map.of("tipo", "gemini", "archivoId", archivo.toHexString(),
-                            "url", "/api/portadas/archivo/" + archivo.toHexString(), "autor", "Gemini", "licencia", "Imagen generada con IA"));
-                }
-            }
-            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Gemini respondió sin imagen. Intenta otra vez o busca una fotografía.");
-        } catch (ResponseStatusException e) {
-            throw e;
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "La generación de imagen fue interrumpida.");
-        } catch (Exception e) {
-            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Error al generar la portada con Gemini. Comprueba conexión y API.");
+            GridFSBucket gridfs = GridFSBuckets.create(mongo.getDb());
+            ObjectId archivo = gridfs.uploadFromStream("vynk-portada-" + System.currentTimeMillis(),
+                    new ByteArrayInputStream(imagen.bytes()), new GridFSUploadOptions().metadata(new Document("contentType", imagen.mime())));
+            return Map.of("portada", Map.of("tipo", "gemini", "archivoId", archivo.toHexString(),
+                    "url", "/api/portadas/archivo/" + archivo.toHexString(), "autor", "Gemini", "licencia", "Imagen generada con IA"));
+        } catch (RuntimeException e) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "La imagen se creó, pero no se pudo guardar en la base de datos. Revisa la conexión con MongoDB e intenta otra vez.");
         }
     }
 

@@ -85,6 +85,10 @@ public class SugerenciasAsistenteService {
                 case "teatro" -> "teatro";
                 case "libros" -> "libros";
                 case "concursos" -> "concursos";
+                case "musica" -> "música";
+                case "conferencias" -> "charlas";
+                case "arte" -> "arte";
+                case "cultura" -> "cultura";
                 default -> i.getNombre().split(" ")[0].toLowerCase();
             };
         }

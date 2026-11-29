@@ -8,15 +8,23 @@ import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.GetCredentialException
+import androidx.credentials.exceptions.GetCredentialInterruptedException
+import androidx.credentials.exceptions.GetCredentialProviderConfigurationException
 import androidx.credentials.exceptions.NoCredentialException
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
+import com.tecsup.tcweek.BuildConfig
 import com.tecsup.tcweek.R
-import com.tecsup.tcweek.data.AccessException
-import com.tecsup.tcweek.data.AuthRepository
+import com.tecsup.tcweek.data.repository.AccessException
+import com.tecsup.tcweek.data.repository.AuthRepository
+import com.tecsup.tcweek.domain.causaSinCuentaGoogle
+import com.tecsup.tcweek.domain.esErrorDeConfiguracionGoogle
+import com.tecsup.tcweek.domain.huellasRegistradas
+import com.tecsup.tcweek.domain.mensajeAppNoRegistrada
+import com.tecsup.tcweek.domain.mensajeSinCuentaGoogle
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -170,17 +178,15 @@ class LoginViewModel(app: Application) : AndroidViewModel(app) {
                             .build()
                     )
                 } catch (e: NoCredentialException) {
-                    // El dispositivo/emulador no tiene cuenta de Google agregada:
-                    // abre el inicio de sesión de Google (permite agregarla ahí),
-                    // mostrando solo cuentas @tecsup.edu.pe.
+                    // Segundo intento con el botón «Acceder con Google»: deja elegir o agregar una cuenta.
+                    // Sin filtro de dominio: si el celular solo tiene una cuenta personal, el filtro hacía que Google
+                    // respondiera «no hay cuentas». El servidor ya rechaza correos que no son @tecsup.edu.pe
+                    // con un mensaje claro.
+                    Log.i("LoginViewModel", "Sin cuentas en la hoja rápida; se abre el botón de Google", e)
                     manager.getCredential(
                         context = context,
                         request = GetCredentialRequest.Builder()
-                            .addCredentialOption(
-                                GetSignInWithGoogleOption.Builder(clientId)
-                                    .setHostedDomainFilter("tecsup.edu.pe")
-                                    .build()
-                            )
+                            .addCredentialOption(GetSignInWithGoogleOption.Builder(clientId).build())
                             .build()
                     )
                 }
@@ -273,14 +279,25 @@ class LoginViewModel(app: Application) : AndroidViewModel(app) {
             is AccessException ->
                 error.message ?: "Acceso no permitido."
 
-            is NoCredentialException ->
-                "No hay una cuenta de Google en este dispositivo. " +
-                        "Ve a Ajustes > Contraseñas y cuentas > Agregar cuenta > Google, " +
-                        "inicia con tu correo @tecsup.edu.pe y vuelve a intentarlo."
+            is NoCredentialException -> {
+                // Misma respuesta de Google para «no hay cuenta» y «app no registrada»: se distingue con la firma.
+                val huella = huellaDeLaApp(getApplication())
+                val causa = causaSinCuentaGoogle(huella, huellasRegistradas(BuildConfig.HUELLAS_GOOGLE))
+                Log.w("LoginViewModel", "Google sin credenciales. Causa probable: $causa. SHA-1 de la app: $huella")
+                mensajeSinCuentaGoogle(causa, huella)
+            }
+
+            is GetCredentialProviderConfigurationException ->
+                "Este celular necesita actualizar los Servicios de Google Play para entrar con Google. " +
+                        "Actualízalos desde Play Store o entra con tu correo y contraseña."
+
+            is GetCredentialInterruptedException ->
+                "Se interrumpió el acceso con Google. Vuelve a intentarlo."
 
             is GetCredentialException ->
-                "No se pudo abrir el acceso con Google. " +
-                        "Revisa la configuración y vuelve a intentarlo."
+                if (esErrorDeConfiguracionGoogle(error.message)) mensajeAppNoRegistrada(huellaDeLaApp(getApplication()))
+                else "No se pudo abrir el acceso con Google (${error.type.substringAfterLast('.')}). " +
+                        "Vuelve a intentarlo o entra con tu correo y contraseña."
 
             else ->
                 "No se pudo iniciar sesión. Intenta nuevamente."

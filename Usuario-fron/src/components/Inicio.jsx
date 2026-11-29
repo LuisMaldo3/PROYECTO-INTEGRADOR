@@ -5,15 +5,22 @@ import { listarAvisosPublicos } from '../services/avisosPublicos'
 import { urlImagenActividad, imagenTematicaActividad } from '../services/portadaActividad'
 import { bloqueDia, nombreDia, rangoHoras, hoyISO } from '../services/presentacion'
 import { claveArea } from '../services/areas'
-import campus from '../assets/campus.webp'
 import { obtenerSemanaEspecial } from '../services/campanas'
+import { Comunicados } from './Comunicados'
 
 const MINUTO = 60 * 1000
-const fechaAviso = (iso) => iso ? new Intl.DateTimeFormat('es-PE', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso)) : ''
-const esReciente = (iso) => iso && Date.now() - Date.parse(iso) < 3 * 24 * 60 * MINUTO
 const ordenar = (lista) => lista.slice().sort((a, b) => `${a.fecha || ''} ${a.horaInicio || ''}`.localeCompare(`${b.fecha || ''} ${b.horaInicio || ''}`))
 
+
 /** Inicio: avisos de Tecsup, agenda próxima y actividades por descubrir. */
+// «24–26 nov.» en vez de «Martes 24 de noviembre al Jueves 26 de noviembre»
+const rangoCorto = (inicio, fin) => {
+  const f = (iso, op) => new Intl.DateTimeFormat('es-PE', { timeZone: 'UTC', ...op }).format(new Date(`${iso}T00:00:00Z`))
+  if (!inicio) return ''
+  if (!fin || fin === inicio) return f(inicio, { day: 'numeric', month: 'short' })
+  return inicio.slice(0, 7) === fin.slice(0, 7) ? `${f(inicio, { day: 'numeric' })}–${f(fin, { day: 'numeric', month: 'short' })}` : `${f(inicio, { day: 'numeric', month: 'short' })} – ${f(fin, { day: 'numeric', month: 'short' })}`
+}
+
 export function Inicio({ token, usuario }) {
   const [estado, setEstado] = useState({ cargando: true, agenda: [], catalogo: [], agendaError: false, catalogoError: false })
   const [avisos, setAvisos] = useState({ cargando: true, lista: [], error: '' })
@@ -65,24 +72,20 @@ export function Inicio({ token, usuario }) {
   const proximasTodas = useMemo(() => ordenar(estado.agenda.filter(a => a.estado !== 'cancelada' && a.fecha >= hoy)), [estado.agenda, hoy])
   const proximas = proximasTodas.slice(0, 3)
   const cifra = (valor, error) => estado.cargando || error ? '—' : valor
-  const [destacado, ...otrosAvisos] = avisos.lista
 
   return (
     <div className="inicio-panel">
-      <section className="inicio-panel__hero" style={{ '--foto-campus': `url(${campus})` }}>
-        <div className="inicio-panel__hero-texto">
+      <section className="inicio-saludo">
+        <div className="inicio-saludo__texto">
           <h2>{primerNombre ? `Hola, ${primerNombre}` : 'Bienvenido a VYNK'}</h2>
-          <p>Encuentra actividades del campus, inscríbete y organiza tu semana.</p>
-          <div className="inicio-panel__acciones">
-            <a href="#/actividades" className="vynk-up-btn vynk-up-btn--light">Explorar actividades</a>
-            <a href="#/agenda" className="vynk-up-btn vynk-up-btn--glass">Ver mi agenda</a>
-          </div>
+          <p>Esto es lo que pasa hoy en el campus.</p>
         </div>
-        <dl className="inicio-panel__metricas">
-          <div><dt>Inscripciones</dt><dd>{cifra(estado.agenda.length, estado.agendaError)}</dd></div>
-          <div><dt>Próximas</dt><dd>{cifra(proximasTodas.length, estado.agendaError)}</dd></div>
-          <div><dt>Publicadas</dt><dd>{cifra(estado.catalogo.length, estado.catalogoError)}</dd></div>
+        <dl className="inicio-saludo__cifras">
+          <div><dd>{cifra(estado.agenda.length, estado.agendaError)}</dd><dt>inscripciones</dt></div>
+          <div><dd>{cifra(proximasTodas.length, estado.agendaError)}</dd><dt>próximas</dt></div>
+          <div><dd>{cifra(estado.catalogo.length, estado.catalogoError)}</dd><dt>publicadas</dt></div>
         </dl>
+        <a href="#/actividades" className="vynk-up-btn vynk-up-btn--primary inicio-saludo__accion">Explorar actividades</a>
       </section>
 
       {(estado.agendaError || estado.catalogoError) && <div className="inicio-panel__error" role="alert">
@@ -90,35 +93,19 @@ export function Inicio({ token, usuario }) {
         <button type="button" onClick={() => { setEstado(e => ({ ...e, cargando: true })); setRevision(n => n + 1) }}>Reintentar</button>
       </div>}
 
-      {especial && <aside className="inicio-panel__especial" aria-label="Semana especial">
-        <div><h3>T&amp;C Week</h3><p>{especial.cantidad} {especial.cantidad === 1 ? 'actividad' : 'actividades'} entre las cinco áreas, del {nombreDia(especial.inicio)} al {nombreDia(especial.fin)}.</p></div>
-        <a href="#/actividades" className="vynk-up-btn vynk-up-btn--primary">Ver competencias</a>
-      </aside>}
-
       <div className="inicio-panel__columnas">
-        <section className="inicio-avisos" aria-labelledby="avisos-titulo">
-          <div className="inicio-panel__seccion"><h2 id="avisos-titulo">Avisos de Tecsup</h2>{avisos.lista.length > 0 && <span className="inicio-panel__contador">{avisos.lista.length}</span>}</div>
-          {avisos.cargando && <div className="inicio-panel__vacio" role="status">Cargando avisos…</div>}
-          {!avisos.cargando && avisos.error && avisos.lista.length === 0 && <div className="inicio-panel__error" role="alert">{avisos.error} <button type="button" onClick={() => cargarAvisos()}>Reintentar</button></div>}
-          {!avisos.cargando && !avisos.error && avisos.lista.length === 0 && <div className="inicio-panel__vacio">No hay avisos por ahora. Cuando administración publique uno, aparecerá aquí.</div>}
-          {destacado && <article className="inicio-avisos__destacado">
-            {destacado.portada?.url && !imagenFallida[destacado.id] && <img src={urlImagenActividad({ portada: destacado.portada })} ref={el => { if (el?.complete && el.naturalWidth === 0) marcarFallida(destacado.id) }} onError={() => marcarFallida(destacado.id)} alt="" referrerPolicy="no-referrer" />}
-            <div>
-              <div className="inicio-avisos__meta">{esReciente(destacado.publicadoEn) && <span className="inicio-avisos__nuevo">Nuevo</span>}<time dateTime={destacado.publicadoEn}>{fechaAviso(destacado.publicadoEn)}</time></div>
-              <h3>{destacado.titulo}</h3>
-              <p>{destacado.mensaje}</p>
-              {destacado.portada?.tipo === 'commons' && destacado.portada?.creditoUrl && <a className="vynk-credito-aviso" href={destacado.portada.creditoUrl} target="_blank" rel="noopener noreferrer">Foto: {destacado.portada.autor || 'Wikimedia Commons'}</a>}
-            </div>
-          </article>}
-          {otrosAvisos.length > 0 && <ul className="inicio-avisos__lista">{otrosAvisos.slice(0, 4).map(aviso => <li key={aviso.id}>
-            <details>
-              <summary><span className="inicio-avisos__meta">{esReciente(aviso.publicadoEn) && <span className="inicio-avisos__nuevo">Nuevo</span>}<time dateTime={aviso.publicadoEn}>{fechaAviso(aviso.publicadoEn)}</time></span><strong>{aviso.titulo}</strong></summary>
-              <p>{aviso.mensaje}</p>
-            </details>
-          </li>)}</ul>}
-        </section>
+        <Comunicados lista={avisos.lista} cargando={avisos.cargando} error={avisos.error} onReintentar={() => cargarAvisos()}
+          imagenFallida={imagenFallida} onImagenFallida={marcarFallida} />
 
         <div className="inicio-panel__lateral">
+          {especial && <aside className="inicio-semana" aria-label="Semana especial">
+            <div>
+              <h3>T&amp;C Week</h3>
+              <p>{especial.cantidad} {especial.cantidad === 1 ? 'actividad' : 'actividades'} · {rangoCorto(especial.inicio, especial.fin)}</p>
+            </div>
+            <a href="#/actividades">Ver competencias</a>
+          </aside>}
+
           <section aria-labelledby="inicio-agenda">
             <div className="inicio-panel__seccion"><h2 id="inicio-agenda">Próximo en tu agenda</h2><a href="#/agenda">Ver agenda</a></div>
             {estado.cargando && <div className="inicio-panel__vacio" role="status">Cargando…</div>}

@@ -79,16 +79,15 @@ public class BaseDatosInicializador implements ApplicationRunner {
             insertarCatalogoSiFalta("areas_tecsup", IDS_AREAS.get(i), AREAS.get(i), i + 1);
         }
         // Misma definición usada por Django en actividades/preparacion.py.
-        insertarCatalogoSiFalta("categorias", "actividad-cultural", "Actividad cultural", 1);
-        insertarCatalogoSiFalta("categorias", "concurso-tc-week", "Concurso T&C Week", 2);
-        insertarCatalogoSiFalta("categorias", "deportes", "Deportes", 3);
-        insertarCatalogoSiFalta("categorias", "musica-canto", "Música y canto", 4);
-        insertarCatalogoSiFalta("categorias", "karaduo", "Karadúo", 5);
-        insertarCatalogoSiFalta("categorias", "videojuegos", "Videojuegos", 6);
-        insertarCatalogoSiFalta("categorias", "gymkana", "Gymkana", 7);
-        insertarCatalogoSiFalta("categorias", "charlas-talleres", "Charlas y talleres", 8);
+        insertarCatalogoSiFalta("categorias", "deportes", "Deportes", 1);
+        insertarCatalogoSiFalta("categorias", "conferencias", "Conferencias y charlas", 2);
+        insertarCatalogoSiFalta("categorias", "concursos-academicos", "Concursos académicos", 3);
+        insertarCatalogoSiFalta("categorias", "musica-talento", "Música y talento", 4);
+        insertarCatalogoSiFalta("categorias", "arte-creatividad", "Arte y creatividad", 5);
+        insertarCatalogoSiFalta("categorias", "tecnologia-videojuegos", "Tecnología y videojuegos", 6);
+        insertarCatalogoSiFalta("categorias", "cultura-recreacion", "Cultura y recreación", 7);
 
-        log.info("MongoDB preparado: {} colecciones nuevas ({} verificadas); 5 areas y 8 categorias garantizadas sin sobrescribir registros. Los roles e intereses se inicializan por sus runners existentes.",
+        log.info("MongoDB preparado: {} colecciones nuevas ({} verificadas); 5 areas y 7 categorias garantizadas sin sobrescribir registros. Los roles e intereses se inicializan por sus runners existentes.",
                 creadas, COLECCIONES.size());
     }
 

@@ -43,14 +43,13 @@ export function OrganizadorOcupacion({ token }) {
   const porcentaje = tieneLimite ? Math.round(ocupados * 100 / limite) : null
   return <main className="org-pagina org-ocupacion">
     <div className="org-ocupacion__navegacion"><a className="org-regresar" href={rutaOrganizador('organizador-detalle', actividadId)}>Volver al detalle</a>
-      <button className="org-boton org-boton--suave" type="button" onClick={() => setRevision(n => n + 1)}>Actualizar datos</button></div>
-    <header className="org-ocupacion__cabecera"><span>SPRINT 3 · SEGUIMIENTO</span><h2>Ocupación y verificación de equipos</h2>
-      <p>Consulta cuántas plazas están ocupadas y comprueba la inscripción individual de los integrantes.</p></header>
+      <button className="org-boton org-boton--suave" type="button" onClick={() => setRevision(n => n + 1)}>Actualizar</button></div>
+    <header className="org-ocupacion__cabecera"><h2>Ocupación y equipos</h2></header>
     {datos.cargando && <p role="status" className="org-cargando">Consultando inscripciones actuales…</p>}
     {datos.error && <div role="alert" className="org-alerta">{datos.error}</div>}
     {o && <>
       <section className="org-ocupacion__panel" aria-labelledby="org-ocupacion-titulo">
-        <div className="org-ocupacion__fila"><div><h3 id="org-ocupacion-titulo">{o.nombre || 'Actividad'}</h3><p>Capacidad determinada por el administrador · {o.unidadCupo === 'equipos' ? 'cupo por equipo' : 'cupo por persona'}</p></div>
+        <div className="org-ocupacion__fila"><div><h3 id="org-ocupacion-titulo">{o.nombre || 'Actividad'}</h3><p>{o.unidadCupo === 'equipos' ? 'Cupo por equipo' : 'Cupo por persona'} · fijado por administración</p></div>
           <span className="org-ocupacion__fraccion">{ocupados} / {tieneLimite ? limite : '—'}</span></div>
         <div className="org-ocupacion__cifras">
           <div><span>Cupos ocupados</span><strong>{ocupados}</strong></div>
@@ -65,17 +64,17 @@ export function OrganizadorOcupacion({ token }) {
           </div>
         </div> : <p className="org-ocupacion__nota">El administrador aún no ha confirmado la capacidad máxima.</p>}
         {o.excedeLimite && <p role="alert" className="org-ocupacion__alerta">La actividad supera el límite configurado. Solicita una revisión administrativa.</p>}
-        {o.unidadCupo === 'equipos' && <p className="org-ocupacion__nota">{o.equiposConfirmados ?? 0} equipos con inscripciones verificadas · {o.equiposPendientes ?? 0} pendientes. Los integrantes no consumen cupos de equipo adicionales.</p>}
+        {o.unidadCupo === 'equipos' && <p className="org-ocupacion__nota">{o.equiposConfirmados ?? 0} equipos verificados · {o.equiposPendientes ?? 0} pendientes</p>}
       </section>
       {o.unidadCupo === 'equipos' && <section className="org-ocupacion__panel" aria-labelledby="org-equipos-titulo">
-        <div className="org-ocupacion__fila"><div><h3 id="org-equipos-titulo">Verificación individual por equipo</h3>
-          <p>Cada integrante necesita una inscripción propia vinculada a su equipo.</p></div>
+        <div className="org-ocupacion__fila"><div><h3 id="org-equipos-titulo">Integrantes por equipo</h3>
+          <p>Cada integrante debe tener su propia inscripción.</p></div>
           {v && <strong>{v.equiposCompletos} completos · {v.equiposPendientes} pendientes</strong>}</div>
         {datos.errorEquipos && <p role="alert" className="org-ocupacion__alerta">No se pudo verificar los equipos: {datos.errorEquipos}</p>}
         {v && v.equipos.length === 0 && <p className="org-ocupacion__nota">Todavía no se han registrado equipos en esta actividad.</p>}
         {v && v.equipos.map(equipo => <article key={equipo.equipoId} className="org-ocupacion__equipo">
           <div className="org-ocupacion__fila"><h4>{equipo.nombre}</h4><strong className={equipo.completo ? 'org-ocupacion__ok' : 'org-ocupacion__pendiente'}>{equipo.completo ? 'Equipo verificado' : 'Equipo pendiente'}</strong></div>
-          <p>{equipo.inscripcionesConfirmadas} de {equipo.totalIntegrantes} integrantes inscritos individualmente{v.limiteIntegrantesEquipo > 0 ? ` · Máximo ${v.limiteIntegrantesEquipo} por equipo` : ''}</p>
+          <p>{equipo.inscripcionesConfirmadas} de {equipo.totalIntegrantes} integrantes inscritos{v.limiteIntegrantesEquipo > 0 ? ` · máximo ${v.limiteIntegrantesEquipo}` : ''}</p>
           <ul>{equipo.integrantes.map(persona => <li key={persona.estudianteId}>
             <span><strong>{persona.nombre}</strong> <small>· {persona.rol}</small></span>
             <span className={persona.inscritoIndividualmente ? 'org-ocupacion__ok' : 'org-ocupacion__pendiente'}>{persona.inscritoIndividualmente ? 'Inscripción confirmada' : 'Inscripción pendiente'}</span>

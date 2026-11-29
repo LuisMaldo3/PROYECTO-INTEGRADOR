@@ -1,5 +1,8 @@
 package com.tecsup.tcweek.ui.profile
 
+import com.tecsup.tcweek.data.remote.mensajeAmigable
+
+import com.tecsup.tcweek.ui.theme.tonoSuave
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.border
@@ -87,11 +90,19 @@ import com.tecsup.tcweek.data.remote.Interes
 import com.tecsup.tcweek.data.remote.InteresesApi
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import com.tecsup.tcweek.ui.theme.VynkBlue
+import com.tecsup.tcweek.ui.theme.VynkBrand
+import com.tecsup.tcweek.ui.theme.VynkError
+import com.tecsup.tcweek.ui.theme.VynkLine
+import com.tecsup.tcweek.ui.theme.VynkMuted
+import com.tecsup.tcweek.ui.theme.VynkOk
+import com.tecsup.tcweek.ui.theme.VynkSurface
+import com.tecsup.tcweek.ui.theme.VynkNavy
 
-private val Azul = Color(0xFF1557D0)
-private val Marino = Color(0xFF0B2A5B)
-private val Gris = Color(0xFF55657E)
-private val Borde = Color(0xFFDDE4EE)
+private val Azul get() = VynkBlue
+private val Marino get() = VynkNavy
+private val Gris get() = VynkMuted
+private val Borde get() = VynkLine
 
 /** Dibujo de cada interés (la lógica de cuál es cuál está en Intereses.kt). */
 fun IconoInteres.dibujo(): ImageVector = when (this) {
@@ -154,7 +165,7 @@ fun InteresesScreen(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            if (!sesionExpirada(e)) error = e.message ?: "No se pudieron cargar los intereses."
+            if (!sesionExpirada(e)) error = mensajeAmigable(e, "No se pudieron cargar los intereses.")
         } finally {
             cargando = false
         }
@@ -177,7 +188,7 @@ fun InteresesScreen(
                         contextoOmitir(context).edit().putBoolean("pendiente_${repository.currentSession()?.correo.orEmpty()}", true).apply()
                         onTerminar()
                     } else {
-                        aviso = e.message ?: "No se pudo omitir. Inténtalo nuevamente."
+                        aviso = mensajeAmigable(e, "No se pudo omitir. Inténtalo nuevamente.")
                         avisoEsError = true
                     }
                 }
@@ -207,7 +218,7 @@ fun InteresesScreen(
             }
         )
         if (primerIngreso && avisoEsError && aviso != null) {
-            Text(aviso.orEmpty(), color = Color(0xFFC0322B), modifier = Modifier.padding(12.dp))
+            Text(aviso.orEmpty(), color = VynkError, modifier = Modifier.padding(12.dp))
         }
 
         when {
@@ -295,7 +306,7 @@ fun InteresesScreen(
                                 throw e
                             } catch (e: Exception) {
                                 if (!sesionExpirada(e)) {
-                                    aviso = e.message ?: "No se pudo guardar. Inténtalo nuevamente."
+                                    aviso = mensajeAmigable(e, "No se pudo guardar. Inténtalo nuevamente.")
                                     avisoEsError = true
                                 }
                             } finally {
@@ -311,7 +322,7 @@ fun InteresesScreen(
 
 /** Colores para los intereses, en el orden del catálogo (se repiten si hay más). */
 private val ColoresIntereses = listOf(
-    Color(0xFF7C3AED), Color(0xFF1557D0), Color(0xFF0891B2), Color(0xFF0F9D58),
+    Color(0xFF7C3AED), VynkBlue, Color(0xFF0891B2), Color(0xFF0F9D58),
     Color(0xFFE07B00), Color(0xFFDB2777), Color(0xFFDC2626), Color(0xFF4F46E5)
 )
 
@@ -330,11 +341,10 @@ private fun TarjetaInteres(
     val forma = RoundedCornerShape(18.dp)
     Box(
         modifier
-            .height(112.dp)
+            .height(108.dp)
             .clip(forma)
-            .background(if (marcado) Brush.linearGradient(listOf(color, oscurecer(color, 0.7f)))
-                else Brush.linearGradient(listOf(Color.White, Color.White)))
-            .border(if (marcado) 0.dp else 1.dp, if (marcado) Color.Transparent else Borde, forma)
+            .background(if (marcado) tonoSuave(color, 0.10f, 0.20f) else VynkSurface)
+            .border(if (marcado) 2.dp else 1.dp, if (marcado) color else Borde, forma)
             .clickable(enabled = habilitado, onClick = onClick)
             .semantics {
                 role = Role.Checkbox
@@ -345,22 +355,22 @@ private fun TarjetaInteres(
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(
                 Modifier.size(42.dp).clip(RoundedCornerShape(12.dp))
-                    .background(if (marcado) Color.White.copy(alpha = 0.22f) else color.copy(alpha = 0.12f)),
+                    .background(if (marcado) color else tonoSuave(color)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(iconoDeInteres(interes.id).dibujo(), contentDescription = null,
-                    tint = if (marcado) Color.White else color, modifier = Modifier.size(24.dp))
+                    tint = if (marcado) Color.White else color, modifier = Modifier.size(22.dp))
             }
             Text(interes.nombre, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold,
-                color = if (marcado) Color.White else Marino, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                color = Marino, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         Box(
             Modifier.align(Alignment.TopEnd).padding(10.dp).size(24.dp).clip(CircleShape)
-                .background(if (marcado) Color.White else Color.Transparent)
+                .background(if (marcado) color else Color.Transparent)
                 .border(if (marcado) 0.dp else 1.5.dp, if (marcado) Color.Transparent else Borde, CircleShape),
             contentAlignment = Alignment.Center
         ) {
-            if (marcado) Icon(Icons.Filled.Check, contentDescription = null, tint = color, modifier = Modifier.size(16.dp))
+            if (marcado) Icon(Icons.Filled.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(15.dp))
         }
     }
 }
@@ -376,7 +386,7 @@ private fun BarraGuardar(
     onDescartar: () -> Unit,
     onGuardar: () -> Unit
 ) {
-    Surface(color = Color.White, shadowElevation = 8.dp) {
+    Surface(color = VynkSurface, shadowElevation = 8.dp) {
         Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(contador, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = Marino)
             if (aviso != null) {
@@ -384,7 +394,7 @@ private fun BarraGuardar(
                     aviso,
                     style = MaterialTheme.typography.bodySmall,
                     fontWeight = FontWeight.SemiBold,
-                    color = if (avisoEsError) Color(0xFFC0322B) else Color(0xFF12805C)
+                    color = if (avisoEsError) VynkError else VynkOk
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {

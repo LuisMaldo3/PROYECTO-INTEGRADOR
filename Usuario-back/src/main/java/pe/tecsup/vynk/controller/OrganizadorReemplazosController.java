@@ -15,7 +15,9 @@ import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -25,6 +27,7 @@ import pe.tecsup.vynk.model.Inscripcion;
 import pe.tecsup.vynk.model.Usuario;
 import pe.tecsup.vynk.repository.InscripcionRepository;
 import pe.tecsup.vynk.repository.UsuarioRepository;
+import pe.tecsup.vynk.service.Departamentos;
 import pe.tecsup.vynk.service.OrganizadorAccessService;
 
 /** US-56: sustitución de un inscrito por otro, sin modificar jamás los cupos del administrador. */
@@ -45,6 +48,78 @@ public class OrganizadorReemplazosController {
     }
 
     public record Solicitud(String inscripcionId, String correoNuevo, String motivo) { }
+
+    /**
+     * Buscador del reemplazo: estudiantes activos cuyo nombre o correo contiene lo escrito (sin importar tildes ni
+     * mayúsculas, cada palabra por separado), sin los que ya están inscritos en la actividad. Máximo 8, los más
+     * parecidos primero. Solo devuelve nombre, correo y área: nada más del estudiante.
+     */
+    @GetMapping("/candidatos")
+    public Map<String, Object> candidatos(@AuthenticationPrincipal Jwt jwt, @PathVariable String actividadId,
+            @RequestParam(name = "q", defaultValue = "") String q) {
+        Usuario organizador = acceso.exigirOrganizador(jwt);
+        acceso.exigirActividadPropia(organizador, actividadId);
+        String texto = q.strip();
+        if (texto.length() > 80) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La búsqueda es muy larga");
+        List<String> palabras = java.util.Arrays.stream(plano(texto).split("\\s+")).filter(p -> p.length() >= 2).toList();
+        if (palabras.isEmpty()) return Map.of("candidatos", List.of());
+        java.util.Set<String> yaInscritos = new java.util.HashSet<>();
+        // Cualquier registro previo (también cancelado) impide el reemplazo: tampoco se sugieren.
+        inscripciones.findByActividadId(actividadId).forEach(i -> yaInscritos.add(i.getEstudianteId()));
+        String primera = palabras.get(0);
+        Criteria porTexto = new Criteria().orOperator(
+                Criteria.where("nombre").regex(regexSinTildes(primera), "i"),
+                Criteria.where("correo").regex(java.util.regex.Pattern.quote(primera), "i"));
+        Query consulta = new Query(new Criteria().andOperator(porTexto,
+                Criteria.where("activo").ne(false),
+                new Criteria().orOperator(Criteria.where("rol").exists(false),
+                        Criteria.where("rol").regex("^" + java.util.regex.Pattern.quote(pe.tecsup.vynk.model.Roles.USUARIO) + "$", "i")))).limit(200);
+        List<Map<String, Object>> salida = mongo.find(consulta, Usuario.class).stream()
+                .filter(u -> !yaInscritos.contains(u.getId()) && u.getCorreo() != null)
+                .filter(u -> {
+                    String todo = plano(u.getNombre() + " " + u.getCorreo());
+                    return palabras.stream().allMatch(todo::contains);
+                })
+                .sorted(java.util.Comparator
+                        .comparingInt((Usuario u) -> plano(u.getNombre()).startsWith(primera)
+                                || plano(u.getCorreo()).startsWith(primera) ? 0 : 1)
+                        .thenComparing(u -> plano(u.getNombre())))
+                .limit(8)
+                .map(u -> {
+                    Map<String, Object> c = new java.util.LinkedHashMap<>();
+                    c.put("id", u.getId());
+                    c.put("nombre", u.getNombre() == null || u.getNombre().isBlank() ? u.getCorreo() : u.getNombre());
+                    c.put("correo", u.getCorreo());
+                    c.put("area", u.getAreaTecsup());
+                    return c;
+                })
+                .toList();
+        return Map.of("candidatos", salida);
+    }
+
+    /** Minúsculas y sin tildes: «José» → «jose». */
+    static String plano(String s) {
+        if (s == null) return "";
+        return java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFD)
+                .replaceAll("\\p{M}+", "").toLowerCase(Locale.ROOT);
+    }
+
+    /** «jose» → regex que también encuentra «José» en MongoDB. */
+    static String regexSinTildes(String palabra) {
+        StringBuilder r = new StringBuilder();
+        for (char c : palabra.toCharArray()) {
+            switch (c) {
+                case 'a' -> r.append("[aáàä]");
+                case 'e' -> r.append("[eéèë]");
+                case 'i' -> r.append("[iíìï]");
+                case 'o' -> r.append("[oóòö]");
+                case 'u' -> r.append("[uúùü]");
+                case 'n' -> r.append("[nñ]");
+                default -> r.append(java.util.regex.Pattern.quote(String.valueOf(c)));
+            }
+        }
+        return r.toString();
+    }
 
     @PostMapping("/reemplazar")
     public Map<String, Object> reemplazar(@AuthenticationPrincipal Jwt jwt, @PathVariable String actividadId,
@@ -90,7 +165,10 @@ public class OrganizadorReemplazosController {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "El estudiante ya posee un registro en esta competencia; consulta con administración");
         }
-        boolean porEquipos = "competencia".equals(actividad.getString("tipoActividad"))
+        // Competencias por departamentos: el nuevo ocupa el mismo lugar en el mismo equipo de departamento
+        // (sin capitán ni lista de integrantes). Si es de otro departamento, el organizador luego puede moverlo.
+        boolean porDepartamento = Departamentos.esDeDepartamento(saliente);
+        boolean porEquipos = !porDepartamento && "competencia".equals(actividad.getString("tipoActividad"))
                 && "equipos".equals(actividad.getString("modalidad"));
         boolean esCapitan = "capitan".equals(saliente.getRolEquipo());
         boolean esMiembro = "integrante".equals(saliente.getRolEquipo());
@@ -155,9 +233,10 @@ public class OrganizadorReemplazosController {
             Update cambio = new Update()
                     .set("estudianteId", entrante.getId())
                     .set("nombreEstudiante", entrante.getNombre())
-                    .set("areaTecsup", entrante.isAreaVerificada() ? entrante.getAreaTecsup() : null)
-                    .set("areaVerificada", entrante.isAreaVerificada())
                     .push("historialReemplazos", bitacora);
+            // En departamentos el área es la del equipo y se conserva; en lo demás, la del nuevo estudiante.
+            if (!porDepartamento) cambio.set("areaTecsup", entrante.isAreaVerificada() ? entrante.getAreaTecsup() : null)
+                    .set("areaVerificada", entrante.isAreaVerificada());
             if (porEquipos && esCapitan) {
                 List<String> miembros = new ArrayList<>(capitan.getIntegrantes());
                 miembros.replaceAll(id -> idSaliente.equals(id) ? entrante.getId() : id);

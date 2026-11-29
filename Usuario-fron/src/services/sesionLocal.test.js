@@ -72,3 +72,9 @@ test('OTRA PESTAÑA: un almacén bloqueado no cierra la sesión', () => {
   const bloqueado = { getItem() { throw new Error('SecurityError') } }
   assert.equal(sinTokenGuardado(bloqueado), false)
 })
+
+test('BORRAR SESIÓN: conserva el tema elegido (claro u oscuro) al cerrar sesión', () => {
+  const local = almacen({ 'vynk.token': 't', 'vynk.usuario': '{}', 'vynk.tema': 'oscuro' })
+  assert.equal(borrarDatosDeSesion([local]), 2)
+  assert.deepEqual(local.claves(), ['vynk.tema'])
+})

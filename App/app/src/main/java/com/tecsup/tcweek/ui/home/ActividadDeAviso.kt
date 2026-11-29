@@ -1,5 +1,7 @@
 package com.tecsup.tcweek.ui.home
 
+import com.tecsup.tcweek.data.remote.mensajeAmigable
+
 import com.tecsup.tcweek.ui.catalog.DialogoActividad
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -40,7 +42,7 @@ internal fun ActividadDeAviso(actividadId: String, token: String, nota: String =
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            error = e.message ?: "No se pudo abrir la actividad."
+            error = mensajeAmigable(e, "No se pudo abrir la actividad.")
         }
     }
 

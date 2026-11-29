@@ -18,12 +18,16 @@ public class Usuario {
     private boolean activo = true;
     private String areaTecsup; // Asignada/verificada por la institución, no por el alumno
     private boolean areaVerificada;
+    /** El estudiante eligió su departamento al inscribirse (sin área registrada). El organizador puede verificarlo o corregirlo. */
+    private boolean areaDeclarada;
     private String passwordHash; // null si el usuario solo entra con Google
 
     public String getAreaTecsup() { return areaTecsup; }
     public void setAreaTecsup(String area) { this.areaTecsup = area; }
     public boolean isAreaVerificada() { return areaVerificada; }
     public void setAreaVerificada(boolean b) { areaVerificada = b; }
+    public boolean isAreaDeclarada() { return areaDeclarada; }
+    public void setAreaDeclarada(boolean b) { areaDeclarada = b; }
     public String getId() { return id; }
     public void setId(String id) { this.id = id; }
 

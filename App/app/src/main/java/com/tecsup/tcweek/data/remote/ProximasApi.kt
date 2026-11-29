@@ -28,7 +28,7 @@ object ProximasApi {
             val codigo = conn.responseCode
             if (codigo !in 200..299) throw IllegalStateException(
                 if (codigo == 401) "Tu sesión expiró. Inicia sesión nuevamente."
-                else "No se pudieron cargar las próximas actividades (HTTP $codigo)."
+                else mensajeHttp("No se pudieron cargar las próximas actividades", codigo)
             )
             leerProximas(JSONObject(conn.inputStream.bufferedReader().use { it.readText() }))
         } finally {

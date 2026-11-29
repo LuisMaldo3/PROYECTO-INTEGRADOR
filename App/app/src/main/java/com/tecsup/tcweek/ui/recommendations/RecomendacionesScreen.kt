@@ -1,5 +1,7 @@
 package com.tecsup.tcweek.ui.recommendations
 
+import com.tecsup.tcweek.data.remote.mensajeAmigable
+
 import com.tecsup.tcweek.ui.theme.ColorSeccion
 import com.tecsup.tcweek.ui.components.oscurecer
 import com.tecsup.tcweek.ui.catalog.BotonActualizar
@@ -18,6 +20,7 @@ import com.tecsup.tcweek.ui.home.ActividadDeAviso
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -96,6 +99,15 @@ import com.tecsup.tcweek.ui.theme.VynkSky
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.json.JSONObject
+import com.tecsup.tcweek.ui.theme.VynkLineStrong
+import com.tecsup.tcweek.ui.theme.VynkSobreMarca
+import com.tecsup.tcweek.ui.theme.VynkSurface
+import com.tecsup.tcweek.ui.theme.VynkSurface2
+import com.tecsup.tcweek.ui.theme.VynkWarn
+import com.tecsup.tcweek.ui.theme.VynkWarnSoft
+import com.tecsup.tcweek.ui.theme.VynkAzulMarca
+import com.tecsup.tcweek.ui.theme.VynkBrand
+import com.tecsup.tcweek.ui.theme.VynkSobreTinta
 
 /**
  * US-76 T4: recomendaciones de IA en el celular. Cada tarjeta dice por qué se recomienda, si encaja en las horas
@@ -139,7 +151,7 @@ fun RecomendacionesScreen(onSubirHorario: () -> Unit = {}, onIntereses: () -> Un
                 throw e
             } catch (e: Exception) {
                 carga.datos = anterior
-                mensaje = (e.message ?: "No se pudo guardar tu preferencia.") to TipoMensaje.ERROR
+                mensaje = (mensajeAmigable(e, "No se pudo guardar tu preferencia.")) to TipoMensaje.ERROR
             } finally {
                 descartando = null
             }
@@ -193,19 +205,29 @@ fun RecomendacionesScreen(onSubirHorario: () -> Unit = {}, onIntereses: () -> Un
                         if (datos.aviso.isNotBlank()) Text(datos.aviso, color = VynkMuted, style = MaterialTheme.typography.bodySmall)
                     }
                 }
-                itemsIndexed(datos.recomendaciones, key = { _, r -> r.actividad.id }) { indice, r ->
-                    TarjetaRecomendacionIa(
-                        r, indice,
-                        ocupada = descartando != null,
-                        onDetalle = { detalleId = r.actividad.id },
-                        onInscribir = {
-                            if (r.inscripcionDirecta) rapida = ObjetivoInscripcion(r.actividad.id, r.actividad.nombre,
-                                "${nombreDia(r.actividad.fecha)} · ${r.actividad.horaInicio} – ${r.actividad.horaFin}", r.actividad.ubicacion)
-                            else detalleId = r.actividad.id // por equipos: nombre del equipo o código en el detalle
-                        },
-                        onDescartar = { descartar(r) },
-                        modifier = Modifier.padding(horizontal = 16.dp).animateItem().aparecer(indice + 2)
-                    )
+                // Dos tarjetas por fila en el teléfono, como el catálogo.
+                val filas = datos.recomendaciones.chunked(2)
+                itemsIndexed(filas, key = { _, fila -> fila.joinToString("|") { it.actividad.id } }) { numeroFila, fila ->
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 16.dp).animateItem().aparecer(numeroFila + 2),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        fila.forEachIndexed { posicion, r ->
+                            TarjetaRecomendacionCompacta(
+                                r, numeroFila * 2 + posicion,
+                                ocupada = descartando != null,
+                                onDetalle = { detalleId = r.actividad.id },
+                                onInscribir = {
+                                    if (r.inscripcionDirecta) rapida = ObjetivoInscripcion(r.actividad.id, r.actividad.nombre,
+                                        "${nombreDia(r.actividad.fecha)} · ${r.actividad.horaInicio} – ${r.actividad.horaFin}", r.actividad.ubicacion)
+                                    else detalleId = r.actividad.id // por equipos: su departamento se elige en el detalle
+                                },
+                                onDescartar = { descartar(r) },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                        if (fila.size == 1) Spacer(Modifier.weight(1f))
+                    }
                 }
                 item(key = "nota") {
                     Text("Las recomendaciones no te inscriben solas: tú decides. Lo que descartas no vuelve a aparecer.",
@@ -246,16 +268,16 @@ private fun CabeceraRecomendaciones(
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text("Para ti", color = Color.White, fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.headlineSmall)
-                    Text("Elegidas con IA para ti", color = Color(0xFFD5E6FF),
+                    Text(if (datos == null || datos.conIa) "Elegidas con IA para ti" else "Según tus intereses y tu agenda", color = VynkSobreMarca,
                         style = MaterialTheme.typography.bodySmall)
                 }
                 BotonActualizar(cargando, onActualizar)
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (datos != null) Surface(color = Color.White.copy(alpha = 0.16f), shape = RoundedCornerShape(50)) {
+                if (datos != null) Surface(color = VynkSurface.copy(alpha = 0.16f), shape = RoundedCornerShape(50)) {
                     Row(Modifier.padding(horizontal = 11.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        if (datos.conIa) PuntoVivo(VynkSky) else Box(Modifier.size(7.dp).background(Color(0xFFB8C7DD), CircleShape))
+                        if (datos.conIa) PuntoVivo(VynkSky) else Box(Modifier.size(7.dp).background(VynkLineStrong, CircleShape))
                         Text(origenRecomendaciones(datos.origen), color = Color.White, fontWeight = FontWeight.SemiBold,
                             style = MaterialTheme.typography.labelMedium)
                     }
@@ -268,7 +290,7 @@ private fun CabeceraRecomendaciones(
                         actualizadoEn > 0 -> "Actualizado ${haceCuanto(actualizadoEn, ahora)}"
                         else -> ""
                     },
-                    color = Color(0xFFD5E6FF), style = MaterialTheme.typography.labelSmall
+                    color = VynkSobreMarca, style = MaterialTheme.typography.labelSmall
                 )
             }
         }
@@ -277,7 +299,7 @@ private fun CabeceraRecomendaciones(
 
 @Composable
 private fun TarjetaSubirHorario(onSubirHorario: () -> Unit, modifier: Modifier = Modifier) {
-    Surface(color = Color.White, shape = RoundedCornerShape(18.dp), border = BorderStroke(1.dp, VynkLine),
+    Surface(color = VynkSurface, shape = RoundedCornerShape(18.dp), border = BorderStroke(1.dp, VynkLine),
         modifier = modifier.fillMaxWidth().sombraSuave(RoundedCornerShape(18.dp), 6.dp)) {
         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             IconoDegradado(Icons.Filled.UploadFile, VynkBlue, tamano = 40.dp)
@@ -293,9 +315,12 @@ private fun TarjetaSubirHorario(onSubirHorario: () -> Unit, modifier: Modifier =
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+/**
+ * Sugerencia en media columna: portada con su fecha, nombre, horario, el sello de horario (verde si cabe en tus
+ * horas libres, ámbar si hay que revisarlo) y un solo botón. Tocarla abre el detalle.
+ */
 @Composable
-private fun TarjetaRecomendacionIa(
+private fun TarjetaRecomendacionCompacta(
     r: RecomendacionIa,
     indice: Int,
     ocupada: Boolean,
@@ -305,75 +330,60 @@ private fun TarjetaRecomendacionIa(
     modifier: Modifier = Modifier
 ) {
     val a = r.actividad
-    val forma = RoundedCornerShape(22.dp)
+    val forma = RoundedCornerShape(18.dp)
+    val cabe = r.horario.cabeEnHorario
     Column(
-        modifier.fillMaxWidth().sombraSuave(forma, 10.dp).clip(forma).background(Color.White)
+        modifier.sombraSuave(forma, 8.dp).clip(forma).background(VynkSurface)
             .border(1.dp, VynkLine.copy(alpha = 0.7f), forma)
             .presionable(onClick = onDetalle)
             .semantics { contentDescription = "Recomendación ${indice + 1}: ${a.nombre}" }
     ) {
         Box(Modifier.fillMaxWidth()) {
-            ImagenPortadaCatalogo(a.portadaUrl, a.nombre, portadaTematica(a), alto = 132.dp)
-            Box(Modifier.matchParentSize().background(Brush.verticalGradient(
-                listOf(Color.Transparent, VynkNavy.copy(alpha = 0.78f)))))
-            Surface(color = Color.White, shape = RoundedCornerShape(50), modifier = Modifier.padding(12.dp).align(Alignment.TopStart)) {
-                Row(Modifier.padding(horizontal = 10.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Icon(Icons.Filled.AutoAwesome, null, tint = VynkBlue, modifier = Modifier.size(13.dp))
-                    Text("#${indice + 1} para ti", color = VynkNavy, fontWeight = FontWeight.ExtraBold,
-                        style = MaterialTheme.typography.labelSmall)
+            ImagenPortadaCatalogo(a.portadaUrl, a.nombre, portadaTematica(a), alto = 96.dp)
+            Surface(color = VynkSurface, shape = RoundedCornerShape(10.dp),
+                modifier = Modifier.padding(8.dp).align(Alignment.BottomStart)) {
+                Column(Modifier.padding(horizontal = 8.dp, vertical = 3.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(a.fecha.takeLast(2), color = VynkNavy, fontWeight = FontWeight.ExtraBold,
+                        style = MaterialTheme.typography.titleSmall)
+                    Text(mesCorto(a.fecha), color = VynkMuted, style = MaterialTheme.typography.labelSmall)
                 }
             }
-            IconButton(onClick = onDescartar, enabled = !ocupada, modifier = Modifier.align(Alignment.TopEnd).padding(4.dp)) {
-                Box(Modifier.size(30.dp).background(Color.Black.copy(alpha = 0.32f), CircleShape), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Filled.Close, contentDescription = "No me interesa ${a.nombre}", tint = Color.White, modifier = Modifier.size(16.dp))
+            IconButton(onClick = onDescartar, enabled = !ocupada, modifier = Modifier.align(Alignment.TopEnd).size(40.dp)) {
+                Box(Modifier.size(26.dp).background(Color.Black.copy(alpha = 0.35f), CircleShape), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Filled.Close, contentDescription = "No me interesa ${a.nombre}", tint = Color.White, modifier = Modifier.size(14.dp))
                 }
-            }
-            Column(Modifier.align(Alignment.BottomStart).padding(horizontal = 16.dp, vertical = 12.dp)) {
-                Text(estiloCategoria(id = a.categoriaId).nombre.uppercase(), color = VynkSky, fontWeight = FontWeight.Bold,
-                    style = MaterialTheme.typography.labelSmall)
-                Text(a.nombre, color = Color.White, fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.titleLarge,
-                    maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                Dato(Icons.Filled.Event, nombreDia(a.fecha))
-                Dato(Icons.Filled.Schedule, "${a.horaInicio} – ${a.horaFin}")
+        Column(Modifier.padding(horizontal = 10.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(a.nombre, color = VynkNavy, fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.titleSmall,
+                maxLines = 2, minLines = 2, overflow = TextOverflow.Ellipsis)
+            Text("${a.horaInicio} – ${a.horaFin}", color = VynkMuted, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+            Row(
+                Modifier.clip(RoundedCornerShape(50)).background(if (cabe) VynkOkSoft else VynkWarnSoft)
+                    .padding(horizontal = 8.dp, vertical = 3.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Icon(Icons.Filled.Schedule, null, tint = if (cabe) VynkOk else VynkWarn, modifier = Modifier.size(12.dp))
+                Text(if (cabe) "Cabe en tu horario" else "Revisa tu horario", color = if (cabe) VynkOk else VynkWarn,
+                    fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelSmall, maxLines = 1)
             }
-            if (a.ubicacion.isNotBlank()) Dato(Icons.Filled.Place, a.ubicacion)
-            if (r.etiquetas.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                r.etiquetas.forEach { Etiqueta(it) }
-            }
-            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
-                .background(Brush.horizontalGradient(listOf(VynkBlueSoft, Color(0xFFF1F7FF)))).padding(12.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                    Icon(Icons.Filled.AutoAwesome, null, tint = VynkBlue, modifier = Modifier.size(17.dp).padding(top = 1.dp))
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text("Por qué te la recomendamos", color = VynkBlue, fontWeight = FontWeight.Bold,
-                            style = MaterialTheme.typography.labelMedium)
-                        Text(r.motivo, color = VynkNavy, style = MaterialTheme.typography.bodySmall)
-                    }
-                }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedButton(onClick = onDetalle, modifier = Modifier.weight(1f).height(46.dp), shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(1.dp, VynkLine)) {
-                    Text("Ver detalle", color = VynkNavy, fontWeight = FontWeight.SemiBold)
-                }
-                Button(onClick = onInscribir, modifier = Modifier.weight(1f).height(46.dp), shape = RoundedCornerShape(14.dp),
-                    enabled = a.cupos != 0, colors = ButtonDefaults.buttonColors(containerColor = VynkBlue)) {
-                    if (r.porEquipos) { Icon(Icons.Filled.Groups, null, Modifier.size(17.dp)); Spacer(Modifier.width(6.dp)) }
-                    Text(when {
-                        a.cupos == 0 -> "Sin cupos"
-                        r.porEquipos -> "Con mi equipo"
-                        else -> "Inscribirme"
-                    }, fontWeight = FontWeight.Bold)
-                }
+            Button(onClick = onInscribir, modifier = Modifier.fillMaxWidth().height(40.dp), shape = RoundedCornerShape(12.dp),
+                enabled = a.cupos != 0, contentPadding = PaddingValues(horizontal = 8.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = VynkNavy, contentColor = VynkSobreTinta)) {
+                Text(when {
+                    a.cupos == 0 -> "Sin cupos"
+                    r.porEquipos -> "Ver equipo"
+                    else -> "Inscribirme"
+                }, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge, maxLines = 1)
             }
         }
     }
+}
+
+/** «2026-11-29» → «NOV». */
+private fun mesCorto(fecha: String): String {
+    val meses = listOf("ENE", "FEB", "MAR", "ABR", "MAY", "JUN", "JUL", "AGO", "SEP", "OCT", "NOV", "DIC")
+    return fecha.split("-").getOrNull(1)?.toIntOrNull()?.let { meses.getOrNull(it - 1) }.orEmpty()
 }
 
 @Composable
@@ -390,11 +400,12 @@ private fun Etiqueta(texto: String) {
     val (fondo, color) = when {
         texto.startsWith("Te interesa") -> VynkBlueSoft to VynkBlue
         texto.startsWith("Libre") -> VynkOkSoft to VynkOk
-        texto.startsWith("Queda") -> Color(0xFFFFF3DC) to Color(0xFFA35F00)
-        else -> Color(0xFFEFF2F7) to VynkMuted
+        texto.startsWith("Queda") -> VynkWarnSoft to VynkWarn
+        else -> VynkSurface2 to VynkMuted
     }
     Surface(color = fondo, shape = RoundedCornerShape(50)) {
         Text(texto, color = color, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelSmall,
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp))
     }
 }
+

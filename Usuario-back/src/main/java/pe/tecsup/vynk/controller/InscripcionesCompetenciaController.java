@@ -32,6 +32,7 @@ import pe.tecsup.vynk.model.Inscripcion;
 import pe.tecsup.vynk.model.Usuario;
 import pe.tecsup.vynk.repository.InscripcionRepository;
 import pe.tecsup.vynk.repository.UsuarioRepository;
+import pe.tecsup.vynk.service.Departamentos;
 
 /** US-07/US-31: inscripción real y control de cupos atómico; no acepta IDs de alumno enviados por el cliente. */
 @RestController
@@ -108,6 +109,59 @@ public class InscripcionesCompetenciaController {
         return datos;
     }
 
+    /** Respuesta de una inscripción en el equipo de un departamento: a qué equipo quedó y cuántos compañeros tiene. */
+    private Map<String, Object> respuestaDepartamento(Inscripcion i, String actividadId) {
+        Map<String, Object> datos = respuesta(i, true, null);
+        Departamentos.Departamento d = Departamentos.porId(i.getEquipoId());
+        datos.put("departamento", d == null ? null : d.id());
+        datos.put("departamentoNombre", d == null ? null : d.nombre());
+        long integrantes = Departamentos.integrantes(inscripciones.findByActividadId(actividadId), d, null);
+        datos.put("companeros", Math.max(0L, integrantes - 1));
+        datos.put("equipoHabilitado", d != null);
+        return datos;
+    }
+
+    /**
+     * Competencias por equipos: el equipo es el departamento del estudiante (según su área de Tecsup).
+     * Si aún no tiene área registrada, la elige él mismo entre los cinco departamentos ({@code departamento} en el
+     * cuerpo) y entra al equipo en ese momento, sin esperar al organizador. Esa elección queda guardada en su cuenta
+     * como «declarada»: el organizador la ve y puede verificarla o moverlo. Cada estudiante ocupa un cupo.
+     */
+    private Map<String, Object> inscribirEnDepartamento(Usuario u, Document doc, String actividadId, Map<String, Object> body) {
+        Departamentos.Departamento d = Departamentos.porArea(u.getAreaTecsup());
+        boolean declara = d == null;
+        if (declara) {
+            d = Departamentos.porId(body == null ? null : texto(body.get("departamento")).trim());
+            if (d == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Elige tu departamento para unirte a su equipo.");
+        }
+        Departamentos.exigirLugar(inscripciones.findByActividadId(actividadId), doc, d, null);
+        reservar(doc);
+        try {
+            Inscripcion i = inscripciones.findByEstudianteIdAndActividadId(u.getId(), actividadId).orElseGet(Inscripcion::new);
+            if ("inscrita".equals(i.getEstado()) && i.getId() != null)
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Ya estás inscrito");
+            i.setEstudianteId(u.getId()); i.setNombreEstudiante(u.getNombre()); i.setActividadId(actividadId);
+            i.setNombreActividad(texto(doc.get("nombre"))); i.setDescripcion(texto(doc.get("descripcion")));
+            i.setFecha(texto(doc.get("fecha"))); i.setHoraInicio(texto(doc.get("horaInicio"))); i.setHoraFin(texto(doc.get("horaFin")));
+            i.setUbicacion(texto(doc.get("ubicacionId"))); i.setCategoria(texto(doc.get("categoriaId")));
+            i.setEstado("inscrita"); i.setIntegrantes(new ArrayList<>()); i.setCodigoEquipoHash(null);
+            if (declara) {
+                // Queda en su cuenta: ya cuenta para los puntos de su departamento y no vuelve a elegir.
+                // «areaDeclarada» deja constancia de que lo eligió él; el organizador puede moverlo si se equivocó.
+                u.setAreaTecsup(d.area());
+                u.setAreaVerificada(true);
+                u.setAreaDeclarada(true);
+                usuarios.save(u);
+            }
+            Departamentos.asignar(i, d, u.isAreaVerificada());
+            return respuestaDepartamento(inscripciones.save(i), actividadId);
+        } catch (RuntimeException e) {
+            liberar(doc);
+            throw e;
+        }
+    }
+
     @GetMapping("/{actividadId}/mi-inscripcion")
     public Map<String, Object> miEstado(@AuthenticationPrincipal Jwt jwt, @PathVariable String actividadId) {
         Usuario u = exigirUsuario(jwt);
@@ -115,8 +169,22 @@ public class InscripcionesCompetenciaController {
         Inscripcion i = inscripciones.findByEstudianteIdAndActividadId(u.getId(), actividadId)
                 .filter(x -> "inscrita".equals(x.getEstado())).orElse(null);
         // Las antiguas listas de integrantes no sustituyen una inscripción personal confirmada.
-        if (i == null) return Map.of("inscrito", false);
+        if (i == null) {
+            if (!equipos(doc)) return Map.of("inscrito", false);
+            // Antes de inscribirse ve a qué equipo (departamento) entraría.
+            Departamentos.Departamento previsto = Departamentos.porArea(u.getAreaTecsup());
+            Map<String, Object> datos = new LinkedHashMap<>();
+            datos.put("inscrito", false);
+            datos.put("departamento", previsto == null ? null : previsto.id());
+            datos.put("departamentoNombre", previsto == null ? null : previsto.nombre());
+            // Sin área registrada: la web y la app muestran los cinco departamentos para que elija el suyo.
+            datos.put("eligeDepartamento", previsto == null);
+            if (previsto == null) datos.put("departamentos", Departamentos.lista());
+            return datos;
+        }
         boolean grupal = equipos(doc);
+        if (grupal && Departamentos.esDeDepartamento(i))
+            return Map.of("inscrito", true, "detalle", respuestaDepartamento(i, actividadId), "capitan", false);
         Map<String, Object> detalle = respuesta(i, grupal, null);
         if (grupal) {
             Inscripcion equipo = "integrante".equals(i.getRolEquipo())
@@ -145,6 +213,7 @@ public class InscripcionesCompetenciaController {
         if (!"programada".equals(doc.get("estado"))) throw new ResponseStatusException(HttpStatus.CONFLICT, "Inscripción cerrada");
         sinInscripcionActiva(u, actividadId);
         boolean equipo = equipos(doc);
+        if (equipo) return inscribirEnDepartamento(u, doc, actividadId, body);
         String nombreEquipo = body == null ? "" : texto(body.get("nombreEquipo")).trim();
         if (equipo && (nombreEquipo.length() < 3 || nombreEquipo.length() > 70))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El nombre del equipo debe tener entre 3 y 70 caracteres");
@@ -192,6 +261,8 @@ public class InscripcionesCompetenciaController {
         Usuario u = exigirUsuario(jwt);
         Document doc = actividad(actividadId);
         if (!equipos(doc)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La competencia no es por equipos");
+        if (equipos(doc)) throw new ResponseStatusException(HttpStatus.CONFLICT,
+                "Los equipos son los departamentos de Tecsup: presiona «Inscribirme» y quedarás en el equipo de tu área.");
         if (!"programada".equals(doc.get("estado"))) throw new ResponseStatusException(HttpStatus.CONFLICT, "Competencia cerrada");
         sinInscripcionActiva(u, actividadId);
         String codigo = texto(body.get("codigoEquipo")).trim();

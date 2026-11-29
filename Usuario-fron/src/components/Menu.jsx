@@ -1,8 +1,9 @@
 import { pantallasDelMenu } from '../services/permisos'
+import { agruparMenu } from '../services/menuGrupos'
 
-const iconoProps = { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true }
+export const iconoProps = { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true }
 
-const ICONOS = {
+export const ICONOS = {
   inicio: (
     <>
       <path d="M3 11.5 12 4l9 7.5" />
@@ -35,19 +36,24 @@ const ICONOS = {
 }
 
 /** Menú principal: lateral en pantallas grandes y barra inferior en celular. */
-export function Menu({ rol, rutaActual }) {
+export function Menu({ rol, rutaActual, onElegir }) {
   return (
     <nav className="shell-menu" aria-label="Menú principal">
-      <ul>
-        {pantallasDelMenu(rol).map((p) => (
-          <li key={p.ruta}>
-            <a href={`#/${p.ruta}`} aria-current={p.ruta === rutaActual ? 'page' : undefined}>
-              <svg {...iconoProps}>{ICONOS[p.ruta]}</svg>
-              <span>{p.tituloMenu}</span>
-            </a>
-          </li>
-        ))}
-      </ul>
+      {agruparMenu(pantallasDelMenu(rol)).map((grupo) => (
+        <div className="shell-menu__grupo" key={grupo.titulo}>
+          <p className="shell-menu__titulo">{grupo.titulo}</p>
+          <ul>
+            {grupo.pantallas.map((p) => (
+              <li key={p.ruta}>
+                <a href={`#/${p.ruta}`} aria-current={p.ruta === rutaActual ? 'page' : undefined} onClick={onElegir} title={p.tituloMenu}>
+                  <svg {...iconoProps}>{ICONOS[p.ruta]}</svg>
+                  <span>{p.tituloMenu}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
     </nav>
   )
 }

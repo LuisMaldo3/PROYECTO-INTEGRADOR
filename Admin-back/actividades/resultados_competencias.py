@@ -35,13 +35,20 @@ def _serializar(doc):
 
 
 def participantes_confirmados(actividad):
-    """Una plaza grupal es el registro del capitán, cuyos integrantes se confirmaron personalmente.
+    """Una plaza grupal es el registro del capitán, cuyos integrantes se confirmaron personalmente; en los equipos por
+    departamento, cada departamento con al menos un inscrito.
     Los registros individuales de miembros NUNCA se convierten en participantes adicionales.
     """
     registros = list(mongo.inscripciones().find({'actividadId': str(actividad['_id']), 'estado': 'inscrita'}))
     por_alumno = {str(i.get('estudianteId')): i for i in registros}
     validos = {}
     for insc in registros:
+        if insc.get('rolEquipo') == 'departamento':
+            # Equipos por departamento: cada departamento con inscritos es UN participante (id = departamento).
+            departamento = str(insc.get('equipoId') or '')
+            if departamento and departamento not in validos:
+                validos[departamento] = insc
+            continue
         if insc.get('rolEquipo') == 'integrante':
             continue
         grupal = bool(insc.get('nombreEquipo'))

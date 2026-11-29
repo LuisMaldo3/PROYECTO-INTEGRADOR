@@ -20,6 +20,13 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.tecsup.tcweek.ui.theme.VynkBlue
+import com.tecsup.tcweek.ui.theme.VynkBlueSoft
+import com.tecsup.tcweek.ui.theme.VynkBrand
+import com.tecsup.tcweek.ui.theme.VynkError
+import com.tecsup.tcweek.ui.theme.VynkMuted
+import com.tecsup.tcweek.ui.theme.VynkErrorSoft
+import com.tecsup.tcweek.ui.theme.VynkNavy
 
 /** Mensaje centrado para cuando no hay nada que mostrar: sin datos o con un error. [accion] es opcional (por ejemplo, «Reintentar»). */
 @Composable
@@ -32,21 +39,48 @@ fun EstadoVacio(
     accion: (@Composable () -> Unit)? = null
 ) {
     Column(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 40.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 24.dp, vertical = 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Box(
             modifier = Modifier
-                .size(56.dp)
+                .size(68.dp)
                 .clip(CircleShape)
-                .background(if (esError) Color(0xFFFDECEC) else Color(0xFFE8F0FD)),
+                .background(if (esError) VynkErrorSoft else VynkBlueSoft),
             contentAlignment = Alignment.Center
         ) {
-            Icon(imageVector = icono, contentDescription = null, tint = if (esError) Color(0xFFC0322B) else Color(0xFF1557D0))
+            Icon(
+                imageVector = icono,
+                contentDescription = null,
+                tint = if (esError) VynkError else VynkBlue,
+                modifier = Modifier.size(32.dp)
+            )
         }
-        Text(titulo, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Color(0xFF0B2A5B), textAlign = TextAlign.Center)
-        Text(texto, style = MaterialTheme.typography.bodyMedium, color = Color(0xFF55657E), textAlign = TextAlign.Center)
-        if (accion != null) accion()
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Text(
+                titulo,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.ExtraBold,
+                color = VynkNavy,
+                textAlign = TextAlign.Center
+            )
+            Text(
+                texto,
+                style = MaterialTheme.typography.bodyMedium,
+                color = VynkMuted,
+                textAlign = TextAlign.Center
+            )
+        }
+        if (accion != null) {
+            Box(modifier = Modifier.padding(top = 8.dp)) {
+                accion()
+            }
+        }
     }
 }

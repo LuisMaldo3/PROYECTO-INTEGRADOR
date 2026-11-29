@@ -1,5 +1,7 @@
 package com.tecsup.tcweek.ui.programacion
 
+import com.tecsup.tcweek.data.remote.mensajeAmigable
+
 import com.tecsup.tcweek.ui.catalog.DatoConIcono
 import com.tecsup.tcweek.ui.catalog.nombreDia
 import com.tecsup.tcweek.ui.catalog.rangoHoras
@@ -61,6 +63,7 @@ import com.tecsup.tcweek.ui.theme.VynkNavy
 import com.tecsup.tcweek.ui.theme.VynkWarn
 import com.tecsup.tcweek.ui.theme.VynkWarnSoft
 import kotlinx.coroutines.CancellationException
+import com.tecsup.tcweek.ui.theme.VynkSobreTinta
 
 /**
  * US-71 T03: dónde es una actividad. Muestra el lugar con su sede, pabellón, aula, dirección y referencia (solo lo
@@ -89,7 +92,7 @@ fun UbicacionScreen(actividadId: String, onVolver: () -> Unit) {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            error = e.message ?: "No se pudo abrir la ubicación."
+            error = mensajeAmigable(e, "No se pudo abrir la ubicación.")
         }
     }
 
@@ -153,7 +156,7 @@ private fun FichaUbicacion(a: ActividadCatalogo, mismoLugar: List<ActividadCatal
                             sinMapa = true
                         }
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = VynkNavy), modifier = Modifier.fillMaxWidth()
+                    colors = ButtonDefaults.buttonColors(containerColor = VynkNavy, contentColor = VynkSobreTinta), modifier = Modifier.fillMaxWidth()
                 ) {
                     Icon(Icons.Filled.Map, contentDescription = null, modifier = Modifier.size(18.dp))
                     Text("  Abrir en el mapa")

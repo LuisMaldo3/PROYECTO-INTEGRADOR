@@ -32,12 +32,16 @@ public class InteresesService {
 
     /** Los intereses disponibles, en el orden en que se muestran. */
     public List<Interes> disponibles() {
-        return catalogo.findAll(Sort.by("orden"));
+        List<Interes> todos = catalogo.findAll(Sort.by("orden"));
+        // «Para ti» relaciona por nombre los intereses creados a mano en la base («Futbol [Demo]»).
+        if (todos != null) todos.forEach(i -> TemasInteres.registrarNombre(i.getId(), i.getNombre()));
+        return todos;
     }
 
     /** Lo que eligió la persona (vacío si todavía no eligió nada). */
     public InteresesDeUsuario deUsuario(String usuarioId) {
         exigirCuentaActiva(usuarioId);
+        try { disponibles(); } catch (RuntimeException ignorada) { /* sin catálogo se relaciona solo por id */ }
         return elegidos.findById(usuarioId).orElseGet(() -> new InteresesDeUsuario(usuarioId, List.of(), null));
     }
 

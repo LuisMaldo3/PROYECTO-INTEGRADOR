@@ -30,7 +30,7 @@ test('Web: al reiniciar borra en servidor y no simula éxito en error HTTP', asy
       assert.equal(op.headers.Authorization, 'Bearer token-alumno')
       return { ok: false, status: 503 }
     }
-    await assert.rejects(nuevaConversacion({ token: 'token-alumno' }), /HTTP 503/)
+    await assert.rejects(nuevaConversacion({ token: 'token-alumno' }), /No se pudo borrar la conversación\. El servicio no está disponible/)
     globalThis.fetch = async () => ({ ok: true, status: 204 })
     await nuevaConversacion({ token: 'token-alumno' })
   } finally { globalThis.fetch = original }

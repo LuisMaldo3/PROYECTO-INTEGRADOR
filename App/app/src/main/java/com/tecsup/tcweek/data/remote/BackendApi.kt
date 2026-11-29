@@ -51,7 +51,8 @@ object BackendApi {
                         // optString devolveria el texto "null" si el backend manda null
                         nombre = if (usuario.isNull("nombre")) "" else usuario.optString("nombre"),
                         correo = usuario.optString("correo"),
-                        rol = usuario.optString("rol", "usuario")
+                        rol = usuario.optString("rol", "usuario"),
+                        preferencias = com.tecsup.tcweek.domain.leerPreferenciasCuenta(json.optJSONObject("preferencias"))
                     )
                 }
 

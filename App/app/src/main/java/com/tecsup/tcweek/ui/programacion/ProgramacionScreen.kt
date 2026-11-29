@@ -1,5 +1,11 @@
 package com.tecsup.tcweek.ui.programacion
 
+import com.tecsup.tcweek.data.remote.mensajeAmigable
+
+import com.tecsup.tcweek.ui.theme.VynkSky
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CalendarMonth
@@ -105,6 +111,9 @@ import com.tecsup.tcweek.ui.theme.VynkSubtle
 import com.tecsup.tcweek.ui.theme.VynkWarn
 import com.tecsup.tcweek.ui.theme.VynkWarnSoft
 import kotlinx.coroutines.CancellationException
+import com.tecsup.tcweek.ui.theme.VynkSobreTinta
+import com.tecsup.tcweek.ui.theme.VynkSurface2
+import com.tecsup.tcweek.ui.theme.VynkSurface
 
 /**
  * US-70: programación completa de un día. Arriba se elige el día (los que tienen actividades); abajo, las
@@ -135,7 +144,7 @@ fun ProgramacionScreen(onVolver: () -> Unit, onVerUbicacion: (ActividadCatalogo)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            error = e.message ?: "No se pudo cargar la programación."
+            error = mensajeAmigable(e, "No se pudo cargar la programación.")
         } finally {
             cargando = false
         }
@@ -144,7 +153,7 @@ fun ProgramacionScreen(onVolver: () -> Unit, onVerUbicacion: (ActividadCatalogo)
     val actual = datos
     Column(Modifier.fillMaxSize().background(VynkBackground)) {
         CabeceraColor(
-            titulo = "Por día",
+            titulo = "Programación",
             subtitulo = if (actual != null && fecha != null) nombreDia(fecha) else "Cargando…",
             icono = Icons.Filled.CalendarMonth,
             color = ColorSeccion.PROGRAMACION,
@@ -205,32 +214,45 @@ fun ProgramacionScreen(onVolver: () -> Unit, onVerUbicacion: (ActividadCatalogo)
     }
 }
 
-/** Fila de días con actividades, con flechas para pasar al anterior o al siguiente. */
+/**
+ * Días con actividades como un calendario horizontal: día de la semana, número grande y cuántas actividades
+ * tiene. El elegido va relleno en marino; hoy lleva un punto celeste.
+ */
 @Composable
 private fun SelectorDias(datos: ProgramacionDia, fecha: String, onElegir: (String) -> Unit) {
     val estado = rememberLazyListState()
     val indice = datos.dias.indexOfFirst { it.fecha == fecha }
     LaunchedEffect(indice) { if (indice >= 0) estado.animateScrollToItem(maxOf(0, indice - 1)) }
-    val anterior = diaAnterior(datos.dias, fecha)
-    val siguiente = diaSiguiente(datos.dias, fecha)
-    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = { anterior?.let(onElegir) }, enabled = anterior != null) {
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "Día anterior")
-        }
-        LazyRow(Modifier.weight(1f), state = estado, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(datos.dias, key = { it.fecha }) { dia ->
-                FilterChip(
-                    selected = dia.fecha == fecha,
-                    onClick = { onElegir(dia.fecha) },
-                    label = { Text("${etiquetaDia(dia.fecha, datos.hoy)} · ${dia.total}") },
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = VynkNavy, selectedLabelColor = Color.White
-                    )
-                )
+    LazyRow(
+        Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp), state = estado,
+        contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        items(datos.dias, key = { it.fecha }) { dia ->
+            val elegido = dia.fecha == fecha
+            val esHoy = dia.fecha == datos.hoy
+            val fechaLocal = runCatching { java.time.LocalDate.parse(dia.fecha.take(10)) }.getOrNull()
+            val semana = fechaLocal?.dayOfWeek?.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.forLanguageTag("es-PE"))
+                ?.replace(".", "")?.uppercase() ?: etiquetaDia(dia.fecha, datos.hoy)
+            val forma = RoundedCornerShape(18.dp)
+            Column(
+                Modifier.width(62.dp).clip(forma)
+                    .background(if (elegido) VynkNavy else VynkSurface)
+                    .border(1.dp, if (elegido) VynkNavy else VynkLine, forma)
+                    .presionable { onElegir(dia.fecha) }
+                    .semantics { contentDescription = "${nombreDia(dia.fecha)}, ${dia.total} actividades" }
+                    .padding(vertical = 10.dp),
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(semana, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold,
+                    color = if (elegido) VynkSobreTinta.copy(alpha = 0.75f) else VynkSubtle)
+                Text(fechaLocal?.dayOfMonth?.toString() ?: "–", style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.ExtraBold, color = if (elegido) VynkSobreTinta else VynkNavy)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                    if (esHoy) Box(Modifier.size(5.dp).clip(RoundedCornerShape(50)).background(VynkSky))
+                    Text("${dia.total}", style = MaterialTheme.typography.labelSmall,
+                        color = if (elegido) VynkSobreTinta.copy(alpha = 0.75f) else VynkMuted)
+                }
             }
-        }
-        IconButton(onClick = { siguiente?.let(onElegir) }, enabled = siguiente != null) {
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Día siguiente")
         }
     }
 }
@@ -240,10 +262,10 @@ private fun TarjetaProgramada(item: ActividadProgramada, onAbrir: () -> Unit, on
     val a = item.actividad
     val apagada = item.estadoDia == EstadoDia.CANCELADA || item.estadoDia == EstadoDia.FINALIZADA
     Card(
-        colors = CardDefaults.cardColors(containerColor = if (apagada) Color(0xFFF7F9FC) else Color.White),
+        colors = CardDefaults.cardColors(containerColor = if (apagada) VynkSurface2 else VynkSurface),
         shape = RoundedCornerShape(20.dp),
-        border = if (item.estadoDia == EstadoDia.EN_CURSO) BorderStroke(1.5.dp, VynkOk) else null,
-        modifier = modifier.fillMaxWidth().sombraSuave(RoundedCornerShape(20.dp), if (apagada) 2.dp else 7.dp)
+        border = if (item.estadoDia == EstadoDia.EN_CURSO) BorderStroke(1.5.dp, VynkOk) else BorderStroke(1.dp, VynkLine),
+        modifier = modifier.fillMaxWidth().sombraSuave(RoundedCornerShape(20.dp), if (apagada) 0.dp else 3.dp)
             .presionable(enabled = item.sePuedeAbrir, onClick = onAbrir)
             .semantics { contentDescription = "${a.nombre}, ${rangoHoras(a.horaInicio, a.horaFin)}, ${a.ubicacion}" }
     ) {
@@ -289,7 +311,7 @@ private fun TarjetaProgramada(item: ActividadProgramada, onAbrir: () -> Unit, on
 private fun EtiquetaEstado(item: ActividadProgramada) {
     when {
         item.estadoDia == EstadoDia.CANCELADA -> Pildora("Cancelada", VynkErrorSoft, VynkError)
-        item.estadoDia == EstadoDia.FINALIZADA -> Pildora("Finalizada", Color(0xFFEDEFF3), VynkMuted)
+        item.estadoDia == EstadoDia.FINALIZADA -> Pildora("Finalizada", VynkSurface2, VynkMuted)
         item.estadoDia == EstadoDia.EN_CURSO -> Pildora("En curso", VynkOkSoft, VynkOk)
         item.inscrito -> Pildora("Inscrito", VynkBlueSoft, VynkBlue)
         item.actividad.tipoActividad == "competencia" -> Pildora("Competencia", VynkWarnSoft, VynkWarn)

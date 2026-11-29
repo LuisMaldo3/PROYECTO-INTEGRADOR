@@ -10,7 +10,7 @@ import org.json.JSONObject
  * US-70 T07: inscripción individual (y por equipos) desde el detalle móvil.
  *
  *  GET    /api/actividades/{id}/mi-inscripcion   -> { inscrito, detalle?, capitan? }
- *  POST   /api/actividades/{id}/inscripcion      { nombreEquipo }   -> datos de la inscripción
+ *  POST   /api/actividades/{id}/inscripcion      { nombreEquipo, departamento? } -> datos de la inscripción
  *  POST   /api/actividades/{id}/unirse-equipo    { codigoEquipo }
  *  DELETE /api/actividades/{id}/inscripcion      -> { inscrito: false }
  */
@@ -37,14 +37,18 @@ object InscripcionApi {
             val respuesta = flujo?.bufferedReader()?.use { it.readText() }.orEmpty()
             if (codigo !in 200..299) throw IllegalStateException(
                 if (codigo == 401) "Tu sesión expiró. Vuelve a ingresar."
-                else "No se pudo completar la inscripción (HTTP $codigo): " +
-                    (runCatching { JSONObject(respuesta).optString("mensaje") }.getOrDefault("")))
+                // Si el servidor explica el motivo («No hay cupos», «Ya estás inscrito»…), se muestra ese.
+                else runCatching { JSONObject(respuesta).optString("mensaje") }.getOrDefault("")
+                    .ifBlank { mensajeHttp("No se pudo completar la inscripción", codigo) })
             JSONObject(respuesta)
         } finally { conn.disconnect() }
     }
     suspend fun estado(token: String, id: String) = pedir(token,id,"/mi-inscripcion")
-    suspend fun inscribir(token: String, id: String, equipo: String = "") =
-        pedir(token,id,"/inscripcion","POST",JSONObject().put("nombreEquipo",equipo))
+    /** [departamento]: en competencias por departamentos, el que elige quien aún no tiene área (td, quimica…). */
+    suspend fun inscribir(token: String, id: String, equipo: String = "", departamento: String = "") =
+        pedir(token,id,"/inscripcion","POST",JSONObject().put("nombreEquipo",equipo).apply {
+            if (departamento.isNotBlank()) put("departamento", departamento)
+        })
     suspend fun unirse(token: String, id: String, codigo: String) =
         pedir(token,id,"/unirse-equipo","POST",JSONObject().put("codigoEquipo",codigo))
     suspend fun cancelar(token: String, id: String) = pedir(token,id,"/inscripcion","DELETE")

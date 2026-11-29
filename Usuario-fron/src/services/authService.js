@@ -2,6 +2,7 @@ import { API_URL } from '../config.js'
 import { decidirAcceso, decidirQuienSoy, MENSAJES, tokenVigente } from './acceso.js'
 import { normalizarUsuario } from './permisos.js'
 import { borrarDatosDeSesion, sinTokenGuardado } from './sesionLocal.js'
+import { leerJson } from './leerJson.js'
 
 const KEY_TOKEN = 'vynk.token'
 const KEY_USUARIO = 'vynk.usuario'
@@ -25,7 +26,7 @@ async function enviar(ruta, { metodo = 'POST', cuerpo, token } = {}) {
       },
       body: JSON.stringify(cuerpo),
     })
-    const datos = await respuesta.json().catch(() => null)
+    const datos = await leerJson(respuesta)
     return { estado: respuesta.status, datos }
   } catch {
     return { errorDeRed: true }

@@ -8,11 +8,11 @@ const LISTA = [
   { id: '3', nombre: 'Caro Díaz', correo: 'caro@tecsup.edu.pe', rol: 'organizador', activo: false },
 ]
 
-test('ROL: etiquetas legibles y lo desconocido cuenta como Usuario', () => {
+test('ROL: etiquetas legibles y lo desconocido cuenta como Estudiante', () => {
   assert.equal(etiquetaRol('administrador'), 'Administrador')
   assert.equal(etiquetaRol('ORGANIZADOR'), 'Organizador')
-  assert.equal(etiquetaRol('otro'), 'Usuario')
-  assert.equal(etiquetaRol(undefined), 'Usuario')
+  assert.equal(etiquetaRol('otro'), 'Estudiante')
+  assert.equal(etiquetaRol(undefined), 'Estudiante')
 })
 
 test('ESTADO: solo activo === false es Inactivo', () => {
@@ -44,4 +44,13 @@ test('MENSAJES: según el estado HTTP', () => {
   assert.match(mensajeDeEstado(404), /No se encontró/)
   assert.equal(mensajeDeEstado(500, 'Falla X'), 'Falla X')
   assert.match(mensajeDeEstado(500), /No se pudo/)
+})
+
+test('solo se destacan los roles importantes (administrador y organizador)', async () => {
+  const { rolDestacado } = await import('./usuarios.js')
+  assert.equal(rolDestacado('administrador'), 'Administrador')
+  assert.equal(rolDestacado(' Organizador '), 'Organizador')
+  assert.equal(rolDestacado('usuario'), null)
+  assert.equal(rolDestacado('estudiante'), null)
+  assert.equal(rolDestacado(undefined), null)
 })

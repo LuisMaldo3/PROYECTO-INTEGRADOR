@@ -11,13 +11,22 @@ import EstadoPantalla from './EstadoPantalla'
 import Icono from './Iconos'
 import HorarioLibre from './HorarioLibre'
 
-function Item({ actividad: a, conflicto, sugerida = false }) {
+/** Códigos internos de categoría («vynk120-cat-1», ids de Mongo): nunca se muestran. */
+export const esCodigoInterno = (t) => { const v = String(t ?? '').trim(); return !v || v === 'null' || /^[0-9a-f]{24}$/.test(v) || (/^[a-z0-9_-]+$/.test(v) && /\d/.test(v)) }
+
+/** Pestañas de la agenda, siempre de la más antigua a la más reciente: próximas (desde hoy), pasadas o todas. */
+export function filtrarAgenda(lista, filtro, hoy) {
+  return lista.filter((a) => a.fecha && (filtro === 'todas' || (filtro === 'pasadas' ? a.fecha < hoy : a.fecha >= hoy)))
+}
+
+function Item({ actividad: a, conflicto, sugerida = false, pasada = false }) {
   // Nunca se muestra el código interno de la categoría: si falta su nombre, se usa el tipo de actividad.
-  const categoria = estiloCategoria({ nombre: a.categoria || (a.tipoActividad === 'competencia' ? 'Competencia' : 'Actividad') })
+  const nombreCategoria = esCodigoInterno(a.categoria) ? '' : a.categoria
+  const categoria = estiloCategoria({ nombre: nombreCategoria || (a.tipoActividad === 'competencia' ? 'Competencia' : 'Actividad') })
   const area = claveArea(a.areaTecsup)
   const cancelada = a.estado === 'cancelada'
   return (
-    <li data-area={area} className={`agenda-item${conflicto ? ' agenda-item--cruce' : ''}${cancelada ? ' agenda-item--cancelada' : ''}`}>
+    <li data-area={area} className={`agenda-item${conflicto ? ' agenda-item--cruce' : ''}${cancelada ? ' agenda-item--cancelada' : ''}${pasada ? ' agenda-item--pasada' : ''}`}>
       <div className="agenda-item__hora">
         <strong>{a.horaInicio || '--:--'}</strong>
         {a.horaFin && <small>hasta {a.horaFin}</small>}
@@ -28,7 +37,7 @@ function Item({ actividad: a, conflicto, sugerida = false }) {
             <Icono nombre={categoria.icono} tamano={14} />
             {categoria.nombre}
           </span>
-          <span className={`estado-inscripcion${cancelada ? ' estado-inscripcion--cancelada' : ''}`}>{sugerida ? 'Sugerida' : cancelada ? 'Cancelada' : 'Inscrito'}</span>
+          <span className={`estado-inscripcion${cancelada || pasada ? ' estado-inscripcion--cancelada' : ''}`}>{sugerida ? 'Sugerida' : cancelada ? 'Cancelada' : pasada ? 'Finalizada' : 'Inscrito'}</span>
           {conflicto && (
             <span className="etiqueta-cruce">
               <Icono nombre="alerta" tamano={14} /> Cruce de horario
@@ -36,13 +45,12 @@ function Item({ actividad: a, conflicto, sugerida = false }) {
           )}
         </div>
         <h3>{a.nombreActividad || a.nombre || 'Actividad sin título'}</h3>
-        {sugerida && a.id && <a className="vynk-up-agenda-enlace" href={`#/actividad?id=${encodeURIComponent(a.id)}`}>Ver detalles</a>}
-        {sugerida && a.motivo && <p className="agenda-sugerida__motivo"><Icono nombre="chispa" tamano={15} /><span><strong>Por qué te la sugerimos:</strong> {a.motivo}</span></p>}
-        {a.descripcion && <p className="agenda-item__descripcion">{a.descripcion}</p>}
         <p className="agenda-item__lugar">
           <Icono nombre="ubicacion" tamano={16} />
           {a.ubicacion || a.ubicacionId || 'Ubicación por confirmar'}
         </p>
+        {sugerida && a.motivo && <p className="agenda-sugerida__motivo" title={a.motivo}><Icono nombre="chispa" tamano={15} /><span>{a.motivo}</span></p>}
+        {sugerida && a.id && <a className="vynk-up-agenda-enlace" href={`#/actividad?id=${encodeURIComponent(a.id)}`}>Ver detalles</a>}
       </div>
     </li>
   )
@@ -51,7 +59,8 @@ function Item({ actividad: a, conflicto, sugerida = false }) {
 /** Agenda: las actividades en las que está inscrita la persona, por día, con los cruces de horario marcados. */
 export function Agenda() {
   const [estado, setEstado] = useState({ cargando: true, error: '', actividades: [], cruces: [], errorCruces: '' })
-  const [filtro, setFiltro] = useState('todas')
+  // Por defecto lo que viene; las pasadas tienen su propia pestaña.
+  const [filtro, setFiltro] = useState('proximas')
   const [vista, setVista] = useState('inscritas')
   const [sugerida, setSugerida] = useState({ cargando: false, cargada: false, error: '', actividades: [], origen: '', aviso: '', inscripciones: [] })
   const [refrescarSugerida, setRefrescarSugerida] = useState(0)
@@ -106,7 +115,8 @@ export function Agenda() {
 
   const idsEnCruce = useMemo(() => actividadesEnCruce(cruces), [cruces])
   const hoy = hoyISO()
-  const visibles = useMemo(() => actividades.filter((a) => a.fecha && (filtro !== 'proximas' || a.fecha >= hoy)), [actividades, filtro, hoy])
+  const manana = (() => { const d = new Date(`${hoy}T12:00:00`); d.setDate(d.getDate() + 1); return d.toISOString().slice(0, 10) })()
+  const visibles = useMemo(() => filtrarAgenda(actividades, filtro, hoy), [actividades, filtro, hoy])
   const grupos = useMemo(() => agruparPorDia(visibles), [visibles])
 
   if (vista === 'libres') {
@@ -151,7 +161,7 @@ export function Agenda() {
             {sugerida.aviso && (
               <div className={`agenda-sugerida__aviso agenda-sugerida__aviso--${sugerida.origen === 'ia' ? 'ia' : 'reglas'}`} role="status">
                 <span className="agenda-sugerida__aviso-icono" aria-hidden="true"><Icono nombre={sugerida.origen === 'ia' ? 'chispa' : 'alerta'} tamano={20} /></span>
-                <div><strong>{sugerida.origen === 'ia' ? 'Propuesta hecha con IA (Gemini)' : sugerida.origen === 'sin_actividades' ? 'Sin actividades compatibles' : 'Propuesta sin IA por ahora'}</strong><p>{sugerida.aviso}</p></div>
+                <p><strong>{sugerida.origen === 'ia' ? 'Propuesta con IA.' : sugerida.origen === 'sin_actividades' ? 'Sin actividades compatibles.' : 'Propuesta sin IA por ahora.'}</strong> {sugerida.aviso}</p>
               </div>)}
             {lista.length === 0 && <EstadoPantalla icono="calendario" titulo="Sin sugerencias compatibles" texto="No encontramos actividades sin cruces. Vuelve a intentarlo cuando haya nuevas publicaciones." />}
             {gruposSugeridos.map((g) => (
@@ -201,11 +211,14 @@ export function Agenda() {
       <div className="lista-barra">
         <p>{cargando ? 'Cargando tu agenda…' : cantidad(actividades.length, 'actividad inscrita', 'actividades inscritas')}</p>
         <div className="segmentos" role="group" aria-label="Filtrar la agenda">
-          <button type="button" aria-pressed={filtro === 'todas'} onClick={() => setFiltro('todas')}>
-            Todas
-          </button>
           <button type="button" aria-pressed={filtro === 'proximas'} onClick={() => setFiltro('proximas')}>
             Próximas
+          </button>
+          <button type="button" aria-pressed={filtro === 'pasadas'} onClick={() => setFiltro('pasadas')}>
+            Pasadas
+          </button>
+          <button type="button" aria-pressed={filtro === 'todas'} onClick={() => setFiltro('todas')}>
+            Todas
           </button>
         </div>
       </div>
@@ -218,7 +231,8 @@ export function Agenda() {
         <EstadoPantalla
           icono="calendario"
           titulo="Tu agenda está vacía"
-          texto={filtro === 'proximas' ? 'No tienes actividades próximas.' : 'Cuando te inscribas en una actividad, aparecerá aquí.'}
+          texto={filtro === 'proximas' ? 'No tienes actividades próximas. Revisa «Pasadas» o busca algo en «Para ti».'
+            : filtro === 'pasadas' ? 'Todavía no tienes actividades pasadas.' : 'Cuando te inscribas en una actividad, aparecerá aquí.'}
         />
       )}
 
@@ -236,12 +250,12 @@ export function Agenda() {
             )}
             <div className="dia__contenido">
               <header className="dia__cabecera">
-                <h2>{nombreDia(g.fecha)}</h2>
+                <h2>{g.fecha === hoy ? `Hoy · ${nombreDia(g.fecha)}` : g.fecha === manana ? `Mañana · ${nombreDia(g.fecha)}` : nombreDia(g.fecha)}</h2>
                 <span>{cantidad(g.items.length, 'actividad', 'actividades')}</span>
               </header>
               <ul className="agenda__lista">
                 {g.items.map((a) => (
-                  <Item key={a.id || a.actividadId} actividad={a} conflicto={idsEnCruce.has(a.actividadId)} />
+                  <Item key={a.id || a.actividadId} actividad={a} conflicto={idsEnCruce.has(a.actividadId)} pasada={a.fecha < hoy} />
                 ))}
               </ul>
             </div>

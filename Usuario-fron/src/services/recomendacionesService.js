@@ -1,5 +1,7 @@
 import { API_URL } from '../config.js'
 import { leerSesion } from './authService.js'
+import { leerJson } from './leerJson.js'
+import { mensajeHttp } from './errores.js'
 
 /** Recomendaciones reales: distingue problemas de acceso, red, MongoDB y backend desactualizado. */
 export async function cargarRecomendaciones(signal) {
@@ -18,8 +20,8 @@ export async function cargarRecomendaciones(signal) {
   if (respuesta.status === 403) throw new Error('No tienes permisos para ver recomendaciones.')
   if (respuesta.status === 404) throw new Error('No existe /api/recomendaciones. Instala y reinicia el backend actualizado.')
   if (respuesta.status === 503) throw new Error('MongoDB no responde. Revisa la conexión del backend.')
-  if (!respuesta.ok) throw new Error(`No se pudieron cargar recomendaciones (HTTP ${respuesta.status}).`)
-  const datos = await respuesta.json()
+  if (!respuesta.ok) throw new Error(mensajeHttp('No se pudieron cargar recomendaciones', respuesta.status))
+  const datos = await leerJson(respuesta)
   if (!Array.isArray(datos?.actividades)) throw new Error('El backend devolvió recomendaciones con formato incorrecto.')
   return datos
 }
@@ -44,7 +46,7 @@ export async function descartarRecomendacion(actividadId, signal) {
   if (respuesta.status === 401) throw new Error('Tu sesión expiró. Inicia sesión nuevamente.')
   if (respuesta.status === 403) throw new Error('No tienes permisos para descartar recomendaciones.')
   if (respuesta.status === 404) throw new Error('El backend aún no admite descartar recomendaciones. Actualiza Spring Boot.')
-  if (!respuesta.ok) throw new Error(`No se pudo guardar el descarte (HTTP ${respuesta.status}).`)
+  if (!respuesta.ok) throw new Error(mensajeHttp('No se pudo guardar el descarte', respuesta.status))
   return true
 }
 
@@ -52,4 +54,16 @@ export async function descartarRecomendacion(actividadId, signal) {
 export function retirarTarjetaDescartada(datos, actividadId) {
   if (!Array.isArray(datos?.actividades)) return datos
   return { ...datos, actividades: datos.actividades.filter(item => item.id !== actividadId) }
+}
+
+/** Diagnóstico de «Para ti»: cada actividad publicada con el motivo por el que aparece o no. */
+export async function cargarDiagnosticoParaTi(signal) {
+  const token = leerSesion()?.token
+  if (!token) throw new Error('Inicia sesión para ver el diagnóstico.')
+  const respuesta = await fetch(`${API_URL}/api/recomendaciones/diagnostico`, {
+    signal, headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+  })
+  if (respuesta.status === 404) throw new Error('El backend no tiene el diagnóstico: reemplaza Usuario-back y reinícialo.')
+  if (!respuesta.ok) throw new Error(mensajeHttp('No se pudo cargar el diagnóstico', respuesta.status))
+  return leerJson(respuesta)
 }

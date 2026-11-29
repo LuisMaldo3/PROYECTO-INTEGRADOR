@@ -1,4 +1,6 @@
 import { API_URL } from '../config.js'
+import { leerJson } from './leerJson.js'
+import { mensajeHttp } from './errores.js'
 
 const BASE = '/api/organizador/actividades'
 
@@ -20,14 +22,18 @@ async function peticion(ruta, token, { method = 'GET', body, signal } = {}) {
     if (signal?.aborted || error?.name === 'AbortError') throw error
     throw new Error('Sin conexión con Spring Boot. Comprueba que funcione en el puerto 8081.')
   }
-  const datos = await respuesta.json().catch(() => null)
+  const datos = await leerJson(respuesta)
   if (!respuesta.ok) {
     if (respuesta.status === 401) throw new Error('Tu sesión expiró. Inicia sesión nuevamente.')
-    if (respuesta.status === 403) throw new Error('Solo una cuenta con rol organizador activo puede acceder.')
-    if (respuesta.status === 404) throw new Error('Esta actividad no existe o no está asignada a tu cuenta.')
+    if (respuesta.status === 403) throw new Error(datos?.message || datos?.mensaje || 'Solo una cuenta con rol organizador activo puede acceder.')
+    // El servidor dice qué no encontró (la actividad, la inscripción o el estudiante): se respeta su mensaje.
+    if (respuesta.status === 404) {
+      const motivo = datos?.mensaje || datos?.detail || datos?.message
+      throw new Error(motivo && motivo !== 'Not Found' ? motivo : 'Esta actividad no existe o no está asignada a tu cuenta.')
+    }
     if (respuesta.status === 503) throw new Error('MongoDB no está disponible. Revisa la conexión del backend.')
     const detalle = datos?.mensaje || datos?.detail || datos?.message
-    throw new Error(detalle || `No se pudo completar la operación (HTTP ${respuesta.status}).`)
+    throw new Error(detalle || mensajeHttp('No se pudo completar la operación', respuesta.status))
   }
   return datos
 }
@@ -55,7 +61,23 @@ export async function obtenerInscritos(token, actividadId, signal, buscar = '') 
     ...(datos?.totalInscritos === undefined ? {} : { totalInscritos: datos.totalInscritos }),
     equiposRegistrados: datos?.equiposRegistrados ?? 0,
     equiposConfirmados: datos?.equiposConfirmados ?? 0,
+    departamentos: Array.isArray(datos?.departamentos) ? datos.departamentos : [],
+    areaEncargada: datos?.areaEncargada || null,
   }
+}
+
+/** Equipos por departamento: mueve a un estudiante al equipo de otro departamento. */
+export async function moverDepartamento(token, actividadId, inscripcionId, departamento) {
+  if (!actividadId || !inscripcionId || !departamento) throw new Error('Elige el estudiante y el departamento.')
+  return peticion(`${BASE}/${encodeURIComponent(actividadId)}/inscritos/${encodeURIComponent(inscripcionId)}/departamento`, token, {
+    method: 'PATCH', body: { departamento },
+  })
+}
+
+/** Equipos por departamento: quita a un estudiante de la competencia (libera su cupo). */
+export async function quitarInscrito(token, actividadId, inscripcionId) {
+  if (!actividadId || !inscripcionId) throw new Error('Elige el estudiante que deseas quitar.')
+  return peticion(`${BASE}/${encodeURIComponent(actividadId)}/inscritos/${encodeURIComponent(inscripcionId)}`, token, { method: 'DELETE' })
 }
 
 /** US-57: consulta autorizada y separada de la búsqueda de inscritos vigentes. */
@@ -66,6 +88,14 @@ export async function obtenerHistorialReemplazos(token, actividadId, signal) {
     historial: Array.isArray(datos?.historial) ? datos.historial : [],
     total: Number.isInteger(datos?.total) && datos.total >= 0 ? datos.total : 0,
   }
+}
+
+/** Buscador del reemplazo: estudiantes activos por nombre o correo, sin los ya inscritos (máximo 8). */
+export async function buscarCandidatosReemplazo(token, actividadId, texto, signal) {
+  const q = String(texto || '').trim()
+  if (!actividadId || q.length < 2) return []
+  const datos = await peticion(`${BASE}/${encodeURIComponent(actividadId)}/inscritos/candidatos?q=${encodeURIComponent(q.slice(0, 80))}`, token, { signal })
+  return Array.isArray(datos?.candidatos) ? datos.candidatos : []
 }
 
 export async function reemplazarInscrito(token, actividadId, inscripcionId, correoNuevo, motivo) {

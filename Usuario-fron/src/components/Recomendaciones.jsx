@@ -39,11 +39,13 @@ export function Recomendaciones() {
     {errorDescarte && <p className="rec-alerta rec-alerta--error" role="alert">{errorDescarte}</p>}
     {cargando && <p className="rec-estado" role="status">Buscando actividades para ti…</p>}
     {error && <div className="rec-estado" role="alert">{error}<button onClick={() => setVersion(v=>v+1)}>Reintentar</button></div>}
+    {!cargando && !error && datos && !('ocultas' in datos) && <p className="rec-alerta rec-alerta--error" role="alert">
+      El backend que está corriendo es una versión anterior: reemplaza la carpeta Usuario-back, vuelve a compilar y reinícialo.</p>}
     {!cargando && !error && datos && <>{datos.aviso && <p className="rec-aviso" role="status">{datos.aviso}</p>}
       {datos.origen === 'sin_intereses' && <a className="rec-enlace" href="#/intereses">Elegir mis intereses</a>}
       {datos.origen === 'sin_horario' && <div className="rec-sin-horario"><strong>Primero confirma tu horario semanal</strong><p>Ve a Mi agenda, abre «Mis horas libres» y guarda tu horario de clases.</p><a className="rec-enlace" href="#/agenda">Configurar mi disponibilidad</a></div>}
       {datos.origen !== 'sin_horario' && !datos.actividades?.length && <p className="rec-estado">No hay más sugerencias por ahora.</p>}
-      <div className="rec-grid">{datos.actividades?.map((a,i) => <TarjetaRecomendada key={a.id} actividad={a} posicion={i+1} onDescartar={() => descartar(a)} deshabilitado={Boolean(descartandoId)}/>)}</div>
+      <div className="rec-grid">{datos.actividades?.map(a => <TarjetaRecomendada key={a.id} actividad={a} onDescartar={() => descartar(a)} deshabilitado={Boolean(descartandoId)}/>)}</div>
     </>}
   </div>
 }

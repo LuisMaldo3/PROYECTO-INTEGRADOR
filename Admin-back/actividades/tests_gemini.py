@@ -70,7 +70,8 @@ class LlamarGeminiTests(SimpleTestCase):
     def test_cada_falla_explica_su_causa_y_no_reintenta_con_otro_modelo(self):
         casos = [(_http(400, '{"error":{"status":"INVALID_ARGUMENT","message":"API key not valid"}}'), "clave_invalida"), (_http(401), "clave_invalida"),
                  (_http(403, "PERMISSION_DENIED"), "sin_permiso"), (_http(429, "RESOURCE_EXHAUSTED"), "cuota"), (_http(500), "error"),
-                 (error.URLError("sin red"), "sin_conexion"), (TimeoutError(), "sin_conexion")]
+                 (error.URLError("sin red"), "sin_conexion"), (TimeoutError(), "tiempo_agotado"),
+                 (error.URLError(TimeoutError("timed out")), "tiempo_agotado")]
         for fallo, tipo in casos:
             abrir = _guion(fallo, OK)
             with self.assertRaises(GeminiError, msg=tipo) as e:
@@ -127,6 +128,34 @@ class LlamarGeminiTests(SimpleTestCase):
 ACTIVIDAD = {"id": "a1", "nombre": "Taller de Arduino", "areaTecsup": "", "tipoActividad": "actividad", "estado": "programada", "fecha": "2026-11-20",
              "unidadCupo": "estudiantes", "capacidad": 10, "ocupados": 8, "porcentajeOcupacion": 80, "personasInscritas": 8, "equiposRegistrados": 0,
              "equiposCompletos": 0, "equiposIncompletos": 0, "cancelaciones": 0}
+
+
+class EspacioParaPensarTests(SimpleTestCase):
+    """Los modelos que «piensan» necesitan tiempo y tokens: con 10 s o 20 tokens llegaba vacío o como «sin conexión»."""
+
+    def test_espera_al_menos_45_segundos_y_deja_tokens_para_pensar(self):
+        vistos = {}
+
+        def abrir(peticion, timeout=None):
+            vistos["timeout"] = timeout
+            vistos["cuerpo"] = json.loads(peticion.data.decode())
+            return _Respuesta(OK)
+
+        cuerpo = {"contents": [{"parts": [{"text": "hola"}]}], "generationConfig": {"temperature": 0, "maxOutputTokens": 20}}
+        llamar_gemini(cuerpo, CLAVE, "gemini-3.5-flash", timeout=10, abrir=abrir)
+        self.assertGreaterEqual(vistos["timeout"], 45)
+        self.assertGreaterEqual(vistos["cuerpo"]["generationConfig"]["maxOutputTokens"], 4096)
+        self.assertEqual(cuerpo["generationConfig"]["maxOutputTokens"], 20, "no modifica el pedido original")
+
+    def test_sin_limite_de_tokens_no_se_agrega_uno(self):
+        vistos = {}
+
+        def abrir(peticion, timeout=None):
+            vistos["cuerpo"] = json.loads(peticion.data.decode())
+            return _Respuesta(OK)
+
+        llamar_gemini(CUERPO, CLAVE, "gemini-3.5-flash", abrir=abrir)
+        self.assertNotIn("generationConfig", vistos["cuerpo"])
 
 
 class PantallaDeDemandaTests(SimpleTestCase):

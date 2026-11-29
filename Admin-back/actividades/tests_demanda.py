@@ -60,7 +60,9 @@ class DemandaTests(SimpleTestCase):
         self.assertEqual(equipo['equiposCompletos'], 1)
 
     def test_sin_clave_no_hay_ia_inventada_y_ranking_funciona(self):
-        with mock.patch.dict('os.environ', {'GEMINI_API_KEY': ''}):
+        # Sin clave en ningún lado: tampoco se toma la de Usuario-back/.env de la máquina que corre la prueba.
+        with mock.patch.dict('os.environ', {'GEMINI_API_KEY': ''}), \
+                mock.patch('actividades.gemini_config.credenciales_gemini', return_value=('', 'gemini')):
             r = demanda.obtener_demanda(con_ia=True)
         self.assertEqual(r['ia']['estado'], 'sin_configurar')
         self.assertIsNone(r['ia']['texto'])

@@ -1,39 +1,139 @@
-/* ---------- Inicio de sesión del panel ---------- */
+/* ---------- Inicio de sesión: foto del campus + formulario ---------- */
 .login {
   min-height: 100vh; min-height: 100dvh;
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(420px, .85fr);
+  grid-template-columns: minmax(0, 1.25fr) minmax(420px, 1fr);
   background: var(--superficie);
 }
+
+/* Foto del campus, protagonista */
 .login__campus {
-  display: flex; flex-direction: column; justify-content: space-between; gap: 40px;
-  padding: clamp(32px, 5vw, 64px);
+  position: relative; isolation: isolate; overflow: hidden;
+  display: flex; flex-direction: column; justify-content: space-between;
+  padding: 36px 48px 44px;
   color: #fff;
+  background: #071026 url('../assets/campus.webp') 42% center / cover no-repeat;
+}
+.login__campus::before {
+  content: ''; position: absolute; inset: 0; z-index: -1;
   background:
-    linear-gradient(180deg, rgba(8, 28, 64, .6) 0%, rgba(8, 28, 64, .25) 40%, rgba(8, 28, 64, .94) 100%),
-    url('../assets/campus.webp') center / cover no-repeat,
-    var(--tinta);
+    linear-gradient(180deg, rgba(5, 12, 30, .55) 0%, rgba(5, 12, 30, 0) 22%),
+    linear-gradient(0deg, rgba(5, 12, 30, .92) 0%, rgba(5, 12, 30, .55) 34%, rgba(5, 12, 30, 0) 62%);
 }
-.login__campus .marca__texto { font-size: 2.2rem; }
-.login__texto { max-width: 34rem; }
-.login__texto h2 { color: #fff; font-size: clamp(2rem, 3.4vw, 2.9rem); font-weight: 750; line-height: 1.1; letter-spacing: -.02em; }
-.login__texto p { margin-top: 14px; font-size: 1.05rem; color: rgba(225, 236, 252, .9); }
-.login__areas { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-top: 24px; }
-.login__areas li { padding-top: 12px; border-top: 5px solid var(--area); font-size: .76rem; font-weight: 600; line-height: 1.3; color: rgba(232, 240, 252, .92); }
-
-.login__area { display: grid; place-items: center; padding: clamp(28px, 4vw, 56px); }
-.login__formulario { width: 100%; max-width: 380px; display: grid; gap: 16px; }
-.login__marca-movil { display: none; }
-.login__formulario h1 { font-size: 1.8rem; font-weight: 750; }
-.login__sub { margin-top: -10px; color: var(--texto-2); }
-.login__pie { text-align: center; font-size: .82rem; color: var(--texto-3); }
-
-@media (max-width: 900px) {
-  .login { grid-template-columns: 1fr; }
-  .login__area { order: -1; padding-bottom: 12px; }
-  .login__marca-movil { display: block; }
-  .login__campus { gap: 22px; padding: 28px; }
-  .login__campus > .marca { display: none; }
-  .login__texto h2 { font-size: 1.6rem; }
-  .login__areas li { font-size: .62rem; }
+.login__campus .marca__texto { font-size: 1.5rem; }
+.login__texto { display: grid; gap: 12px; max-width: 34rem; }
+.login__sello { display: inline-flex; align-items: center; gap: 8px; font-size: var(--texto-s); font-weight: 600; color: #a5f3fc; letter-spacing: .02em; }
+.login__sello span { width: 8px; height: 8px; border-radius: 50%; background: #34d399; box-shadow: 0 0 0 4px rgba(52, 211, 153, .22); }
+.login__texto h2 {
+  font-family: var(--fuente-titulo);
+  color: #fff; font-size: clamp(2rem, 3.4vw, 2.875rem); font-weight: 750; line-height: 1.05; letter-spacing: -.03em;
 }
+.login__texto > p:not(.login__sello) { font-size: 1.0625rem; line-height: 1.55; color: rgba(226, 232, 240, .85); max-width: 30rem; }
+.login__areas { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.login__areas li {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 5px 11px 5px 9px; border-radius: 999px;
+  background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .14);
+  backdrop-filter: blur(6px);
+  font-size: var(--texto-xs); font-weight: 550; color: rgba(241, 245, 249, .92);
+}
+.login__areas li::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--area); }
+
+/* Formulario */
+.login__area {
+  position: relative;
+  display: grid; grid-template-rows: 1fr auto; justify-items: center;
+  padding: 40px clamp(28px, 5vw, 72px) 28px;
+}
+.login__area::before {
+  content: ''; position: absolute; inset: 0 0 auto 0; height: 4px;
+  background: linear-gradient(90deg, var(--area-quimica) 0 20%, var(--area-mecanica) 20% 40%, var(--area-digital) 40% 60%, var(--area-electro) 60% 80%, var(--area-gestion) 80%);
+}
+.login__marca { display: none; }
+.login__formulario { align-self: center; width: 100%; max-width: 380px; display: grid; gap: 18px; }
+.login__encabezado { display: grid; gap: 6px; margin-bottom: 8px; }
+.login__formulario h1 { font-size: 2rem; font-weight: 750; letter-spacing: -.03em; }
+.login__sub { color: var(--texto-2); font-size: .9375rem; }
+.login__formulario .campo { font-size: var(--texto-m); }
+.login__formulario input { min-height: 48px; font-size: .9375rem; }
+.login__entrar.boton { margin-top: 6px; min-height: 50px; font-size: .9375rem; gap: 8px; background: #0b1a3a; background-image: none; box-shadow: 0 8px 20px -10px rgba(11, 26, 58, .7); }
+.login__entrar.boton:hover:not(:disabled) { background: #13285a; }
+.login__entrar svg { transition: transform .18s ease-out; }
+.login__entrar:hover svg { transform: translateX(3px); }
+.login__pie { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: var(--texto-xs); color: var(--texto-3); }
+.login__legal { font-size: var(--texto-xs); color: var(--texto-3); }
+
+@media (max-width: 960px) {
+  .login { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  .login__campus { min-height: 200px; padding: 22px 24px; justify-content: flex-start; }
+  .login__texto { display: none; }
+  .login__area { padding-top: 36px; grid-template-rows: auto auto; align-content: start; gap: 40px; }
+  .login__formulario { align-self: start; }
+}
+
+/* Botón de tema en el login */
+.login__tema { position: absolute; top: 18px; right: 18px; margin: 0; }
+:root[data-tema='oscuro'] .login__entrar.boton { background: var(--azul); box-shadow: 0 8px 20px -10px rgba(76, 141, 255, .6); }
+:root[data-tema='oscuro'] .login__entrar.boton:hover:not(:disabled) { background: var(--azul-hover); }
+
+/* Login institucional: sin franja de colores; botón en azul institucional */
+.login__area::before { content: none; }
+.login__entrar.boton { background: var(--institucional); }
+.login__entrar.boton:hover:not(:disabled) { background: var(--institucional-2); }
+:root[data-tema='oscuro'] .login__entrar.boton { background: var(--azul); }
+.login__campus::before {
+  background:
+    linear-gradient(180deg, rgba(6, 22, 52, .55) 0%, rgba(6, 22, 52, 0) 24%),
+    linear-gradient(0deg, rgba(6, 22, 52, .94) 0%, rgba(6, 22, 52, .55) 36%, rgba(6, 22, 52, 0) 64%);
+}
+.login__sello { color: #bfdbfe; }
+
+/* =====================================================================
+   Login institucional: foto del campus con velo azul institucional a la
+   izquierda; formulario sobrio con barra superior y pie legal a la derecha.
+   ===================================================================== */
+.login--institucional { grid-template-columns: minmax(0, 1.1fr) minmax(440px, 1fr); background: var(--superficie); }
+.login--institucional .login__campus {
+  justify-content: space-between; padding: 40px 52px 48px;
+  background: var(--institucional) url('../assets/campus.webp') 40% center / cover no-repeat;
+}
+.login--institucional .login__campus::before {
+  background:
+    linear-gradient(180deg, rgba(10, 42, 94, .82) 0%, rgba(10, 42, 94, .35) 30%, rgba(10, 42, 94, .45) 60%, rgba(8, 30, 70, .95) 100%);
+}
+.login__campus-marca { display: flex; align-items: center; gap: 14px; }
+.login__campus-marca .marca__etiqueta { display: none; }
+.login__separador { width: 1px; height: 22px; background: rgba(255, 255, 255, .35); }
+.login__institucion { font: 700 1.125rem/1 var(--fuente-titulo); letter-spacing: .02em; color: #fff; }
+.login--institucional .login__texto { gap: 14px; max-width: 30rem; }
+.login--institucional .login__sello { color: #bfdbfe; font-size: .75rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+.login--institucional .login__sello::before { content: none; }
+.login--institucional .login__texto h2 { font-size: clamp(2rem, 3vw, 2.625rem); font-weight: 750; }
+.login__datos { display: grid; gap: 10px; margin-top: 10px; padding-top: 20px; border-top: 1px solid rgba(255, 255, 255, .2); }
+.login__datos li { display: flex; align-items: center; gap: 10px; font-size: .9375rem; color: rgba(226, 236, 252, .92); }
+.login__datos svg { color: #93c5fd; }
+
+.login--institucional .login__area { grid-template-rows: auto 1fr auto; justify-items: stretch; padding: 24px clamp(28px, 5vw, 64px) 24px; }
+.login--institucional .login__area::before { content: none; }
+.login__barra { display: flex; align-items: center; justify-content: flex-end; min-height: 40px; }
+.login--institucional .login__marca { display: none; }
+.login--institucional .login__tema { position: static; }
+.login--institucional .login__formulario { justify-self: center; max-width: 380px; gap: 16px; }
+.login--institucional .login__encabezado { gap: 6px; margin-bottom: 10px; }
+.login__icono { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 10px; border-radius: 12px; background: var(--azul-suave); color: var(--institucional); border: 1px solid var(--azul-borde); }
+:root[data-tema='oscuro'] .login__icono { color: var(--azul); }
+.login--institucional .login__formulario h1 { font-size: 1.75rem; }
+.login--institucional .login__entrar.boton { margin-top: 8px; min-height: 48px; font-size: .9375rem; box-shadow: none; }
+.login__ayuda { padding-top: 16px; border-top: 1px solid var(--linea); font-size: var(--texto-s); color: var(--texto-2); text-align: center; }
+.login__pie-pagina { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px 16px; font-size: var(--texto-xs); color: var(--texto-3); }
+.login__pie-pagina span { display: inline-flex; align-items: center; gap: 5px; }
+
+@media (max-width: 960px) {
+  .login--institucional { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  .login--institucional .login__campus { min-height: 150px; padding: 22px 24px; justify-content: flex-start; }
+  .login--institucional .login__texto { display: none; }
+  .login--institucional .login__area { gap: 28px; padding: 16px 22px 20px; }
+  .login--institucional .login__formulario { align-self: start; }
+  .login__pie-pagina { justify-content: center; text-align: center; }
+}
+.login__ayuda { text-wrap: balance; }

@@ -126,3 +126,34 @@ export function puntosEscritos(posiciones, valores) {
   }
   return salida
 }
+
+/**
+ * Reparte las llaves como en un mundial: la mitad de cada ronda a la izquierda,
+ * la otra mitad a la derecha (en espejo) y la final y el tercer puesto al centro.
+ */
+export function dividirLlaves(partidos = []) {
+  const rondas = agruparRondas(partidos)
+  if (!rondas.length) return { izquierda: [], derecha: [], final: null, tercero: null, nombreFinal: 'Final' }
+  const ultima = rondas[rondas.length - 1]
+  const final = ultima.partidos.find((p) => !p.tercerPuesto) ?? null
+  const tercero = ultima.partidos.find((p) => p.tercerPuesto) ?? null
+  const previas = rondas.slice(0, -1)
+  const izquierda = previas.map((r) => ({ ...r, partidos: r.partidos.slice(0, Math.ceil(r.partidos.length / 2)) }))
+  const derecha = previas.map((r) => ({ ...r, partidos: r.partidos.slice(Math.ceil(r.partidos.length / 2)) }))
+  return { izquierda, derecha, final, tercero, nombreFinal: ultima.nombre || 'Final' }
+}
+
+/** Podio del torneo (1.º, 2.º y 3.º) a partir de sus posiciones. */
+export function podioTorneo(torneo) {
+  const pos = torneo?.posiciones ?? []
+  const de = (n) => pos.find((p) => p.puesto === n)?.participante ?? null
+  const primero = de(1) ?? torneo?.campeon ?? null
+  const segundo = de(2) ?? torneo?.subcampeon ?? null
+  return [primero, segundo, de(3)]
+}
+
+/** Avance del torneo: enfrentamientos jugados sobre el total (sin contar descansos ni el partido sin rivales). */
+export function avanceTorneo(torneo) {
+  const jugables = (torneo?.partidos ?? []).filter((p) => !p.descanso)
+  return { jugados: jugables.filter((p) => p.estado === 'finalizado').length, total: jugables.length }
+}

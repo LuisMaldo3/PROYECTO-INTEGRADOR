@@ -60,7 +60,7 @@ public class GeminiAgendaSugeridaService {
                     "contents", List.of(Map.of("parts", List.of(Map.of("text", prompt)))),
                     "generationConfig", Map.of("responseMimeType", "application/json", "temperature", 0.15)));
             String seguro = modelo.matches("[A-Za-z0-9._-]+") ? modelo : "gemini-2.5-flash";
-            HttpResponse<String> respuesta = GeminiCliente.enviar(http, seguro, clave, payload, Duration.ofSeconds(17));
+            HttpResponse<String> respuesta = GeminiCliente.enviar(http, seguro, clave, payload, GeminiCliente.ESPERA);
             if (respuesta.statusCode() / 100 != 2) return Resultado.fallo("error", GeminiCliente.mensaje(respuesta.statusCode(), respuesta.body()));
             String texto = json.readTree(respuesta.body()).path("candidates").path(0)
                     .path("content").path("parts").path(0).path("text").asText("");
@@ -83,6 +83,8 @@ public class GeminiAgendaSugeridaService {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             return Resultado.fallo("sin_conexion", "se interrumpió la consulta a Google");
+        } catch (java.net.http.HttpTimeoutException e) {
+            return Resultado.fallo("tiempo_agotado", "Google tardó demasiado en responder; vuelve a intentarlo");
         } catch (java.io.IOException e) {
             return Resultado.fallo("sin_conexion", "no se pudo conectar con Google (revisa la conexión a internet del servidor)");
         } catch (Exception e) { return Resultado.fallo("error", "la IA no pudo responder"); }

@@ -36,7 +36,7 @@ object NotificacionesApi {
             val codigo = conn.responseCode
             if (codigo !in 200..299) throw IllegalStateException(
                 if (codigo == 401) "Tu sesión expiró. Vuelve a ingresar."
-                else "No se pudo guardar tu preferencia de notificaciones (HTTP $codigo)."
+                else mensajeHttp("No se pudo guardar tu preferencia de notificaciones", codigo)
             )
             JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
         } finally {

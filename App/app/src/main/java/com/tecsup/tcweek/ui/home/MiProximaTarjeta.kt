@@ -1,5 +1,7 @@
 package com.tecsup.tcweek.ui.home
 
+import com.tecsup.tcweek.data.remote.mensajeAmigable
+
 import com.tecsup.tcweek.ui.catalog.nombreDia
 import com.tecsup.tcweek.ui.catalog.rangoHoras
 import androidx.compose.animation.AnimatedContent
@@ -71,6 +73,8 @@ import com.tecsup.tcweek.ui.theme.VynkWarn
 import com.tecsup.tcweek.ui.theme.VynkWarnSoft
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import com.tecsup.tcweek.ui.theme.VynkSobreTinta
+import com.tecsup.tcweek.ui.theme.VynkSurface
 
 /**
  * US-74 T02: acceso rápido «Mi próxima actividad». Responde en un vistazo dónde tiene que estar el estudiante: el
@@ -108,7 +112,7 @@ fun TarjetaMiProxima(
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    if (!cargado) error = e.message ?: "No se pudo consultar tu próxima actividad."
+                    if (!cargado) error = mensajeAmigable(e, "No se pudo consultar tu próxima actividad.")
                 }
                 cargado = true
                 ultimaCarga = ahora
@@ -118,7 +122,7 @@ fun TarjetaMiProxima(
     }
 
     val forma = RoundedCornerShape(22.dp)
-    Box(modifier.fillMaxWidth().sombraSuave(forma, 14.dp).clip(forma).background(Color.White)) {
+    Box(modifier.fillMaxWidth().sombraSuave(forma, 14.dp).clip(forma).background(VynkSurface)) {
         AnimatedContent(
             targetState = Triple(cargado, error, datos?.actividad?.id),
             transitionSpec = { fadeIn() togetherWith fadeOut() },
@@ -210,7 +214,7 @@ private fun ConProxima(p: MiProximaActividad, ahora: Long, onVerUbicacion: (Stri
                 modifier = Modifier.weight(1f))
             Button(
                 onClick = { onVerUbicacion(a.id) },
-                colors = ButtonDefaults.buttonColors(containerColor = VynkNavy),
+                colors = ButtonDefaults.buttonColors(containerColor = VynkNavy, contentColor = VynkSobreTinta),
                 shape = RoundedCornerShape(12.dp),
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 8.dp)
             ) {

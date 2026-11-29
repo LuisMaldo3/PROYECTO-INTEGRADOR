@@ -3,8 +3,8 @@ package com.tecsup.tcweek.recordatorios
 import android.content.Context
 import android.util.Log
 import com.google.firebase.messaging.FirebaseMessaging
-import com.tecsup.tcweek.data.AuthRepository
-import com.tecsup.tcweek.data.DispositivosApi
+import com.tecsup.tcweek.data.repository.AuthRepository
+import com.tecsup.tcweek.data.remote.DispositivosApi
 import kotlin.coroutines.resume
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.suspendCancellableCoroutine

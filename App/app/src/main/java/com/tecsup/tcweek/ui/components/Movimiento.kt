@@ -49,7 +49,15 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.tecsup.tcweek.ui.theme.VynkBlue
-import com.tecsup.tcweek.ui.theme.VynkNavy
+import com.tecsup.tcweek.ui.theme.VynkBrand
+import com.tecsup.tcweek.ui.theme.VynkBrandDeep
+import com.tecsup.tcweek.ui.theme.VynkSombra
+import com.tecsup.tcweek.ui.theme.VynkSkeleton
+import com.tecsup.tcweek.ui.theme.VynkSkeletonBrillo
+import com.tecsup.tcweek.ui.theme.VynkSurface
+import com.tecsup.tcweek.ui.theme.TemaApp
+import com.tecsup.tcweek.ui.theme.VynkLine
+import androidx.compose.foundation.border
 import com.tecsup.tcweek.ui.theme.VynkNavy2
 import com.tecsup.tcweek.ui.theme.VynkSky
 import kotlinx.coroutines.delay
@@ -59,9 +67,9 @@ import kotlinx.coroutines.delay
  * Duraciones cortas (≤ 450 ms) y curvas suaves: el movimiento acompaña, nunca hace esperar.
  */
 
-/** Degradado de marca para cabeceras y tarjetas destacadas (marino → marino claro → toque celeste). */
+/** Degradado de marca para cabeceras y tarjetas destacadas (marino profundo → marino → toque azul). Igual en los dos temas. */
 val DegradadoVynk: Brush = Brush.linearGradient(
-    0f to VynkNavy, 0.65f to VynkNavy2, 1f to Color(0xFF1B4E9B),
+    0f to VynkBrandDeep, 0.6f to VynkBrand, 1f to Color(0xFF16468F),
     start = Offset(0f, 0f), end = Offset(1200f, 900f)
 )
 
@@ -101,7 +109,14 @@ fun Modifier.presionable(enabled: Boolean = true, onClick: () -> Unit): Modifier
 
 /** Sombra suave y azulada (no gris): da profundidad sin ensuciar el diseño. */
 fun Modifier.sombraSuave(forma: Shape = RoundedCornerShape(20.dp), elevacion: Dp = 10.dp): Modifier =
-    shadow(elevacion, forma, clip = false, ambientColor = VynkNavy.copy(alpha = 0.10f), spotColor = VynkNavy.copy(alpha = 0.16f))
+    shadow(
+        if (TemaApp.oscuro) elevacion * 0.5f else elevacion, forma, clip = false,
+        ambientColor = VynkSombra.copy(alpha = if (TemaApp.oscuro) 0.30f else 0.08f),
+        spotColor = VynkSombra.copy(alpha = if (TemaApp.oscuro) 0.40f else 0.14f)
+    ).then(
+        // En oscuro la sombra casi no se ve: un borde fino separa la tarjeta del fondo.
+        if (TemaApp.oscuro) Modifier.border(1.dp, VynkLine, forma) else Modifier
+    )
 
 /** Bloque de carga con brillo que recorre la forma: anticipa el contenido en lugar de un círculo girando. */
 @Composable
@@ -114,7 +129,7 @@ fun Esqueleto(modifier: Modifier = Modifier, forma: Shape = RoundedCornerShape(1
     Box(
         modifier.clip(forma).background(
             Brush.linearGradient(
-                listOf(Color(0xFFE8EDF5), Color(0xFFF6F8FC), Color(0xFFE8EDF5)),
+                listOf(VynkSkeleton, VynkSkeletonBrillo, VynkSkeleton),
                 start = Offset(x, 0f), end = Offset(x + 400f, 200f)
             )
         )
@@ -128,7 +143,7 @@ fun EsqueletoTarjetas(cantidad: Int = 3, modifier: Modifier = Modifier) {
         repeat(cantidad) {
             Column(
                 Modifier.fillMaxWidth().sombraSuave(elevacion = 4.dp).clip(RoundedCornerShape(20.dp))
-                    .background(Color.White).padding(14.dp),
+                    .background(VynkSurface).padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Esqueleto(Modifier.fillMaxWidth().height(120.dp), RoundedCornerShape(14.dp))

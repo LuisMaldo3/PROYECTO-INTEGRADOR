@@ -1,5 +1,7 @@
 package com.tecsup.tcweek.ui.assistant
 
+import com.tecsup.tcweek.data.remote.mensajeAmigable
+
 import com.tecsup.tcweek.ui.theme.ColorSeccion
 import com.tecsup.tcweek.ui.components.oscurecer
 import com.tecsup.tcweek.ui.home.ActividadDeAviso
@@ -22,6 +24,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -124,9 +131,16 @@ import com.tecsup.tcweek.domain.PREGUNTA_AHORA
 import com.tecsup.tcweek.ui.theme.VynkWarn
 import com.tecsup.tcweek.ui.theme.VynkWarnSoft
 import com.tecsup.tcweek.ui.theme.VynkOkSoft
+import com.tecsup.tcweek.ui.theme.VynkBrand
+import com.tecsup.tcweek.ui.theme.VynkSobreMarca
+import com.tecsup.tcweek.ui.theme.VynkSurface
+import com.tecsup.tcweek.ui.theme.VynkAzulMarca
+import com.tecsup.tcweek.ui.theme.VynkSobreTinta
+import com.tecsup.tcweek.ui.theme.VynkCelesteMarca
+import com.tecsup.tcweek.ui.theme.VynkSurface2
 
-private val AzulChat = VynkBlue
-private val MarinoChat = VynkNavy
+private val AzulChat get() = VynkBlue
+private val MarinoChat get() = VynkNavy
 
 /**
  * US-75: el asistente virtual en el celular. Historial sincronizado con la web, preguntas sugeridas según el
@@ -208,7 +222,7 @@ fun AsistenteScreen() {
                 borrador = ""; fallida = null; aviso = null
                 sugerencias = AsistenteApi.sugerencias(token)
             } catch (e: CancellationException) { throw e }
-            catch (e: Exception) { aviso = e.message ?: "No fue posible iniciar una nueva conversación." }
+            catch (e: Exception) { aviso = mensajeAmigable(e, "No fue posible iniciar una nueva conversación.") }
             finally { reiniciando = false }
         }
     }
@@ -242,7 +256,7 @@ fun AsistenteScreen() {
             modifier = Modifier.weight(1f).fillMaxWidth(),
             state = lista,
             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 18.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
             if (mensajes.isEmpty() && !sincronizando) item(key = "bienvenida") { Bienvenida(sugerencias, !ocupado) { enviar(it) } }
             if (mensajes.isEmpty() && sincronizando) item(key = "cargando") {
@@ -266,7 +280,7 @@ fun AsistenteScreen() {
             if (mensajes.isNotEmpty() && !ocupado && fallida == null) item(key = "sugerencias") {
                 // No se vuelve a sugerir lo que ya preguntó.
                 val hechas = mensajes.filter { it.rol == "usuario" }.map { it.contenido.trim() }.toSet()
-                val pendientes = sugerencias.filter { it.trim() !in hechas }.take(3)
+                val pendientes = sugerencias.filter { it.trim() !in hechas }.take(2)
                 if (pendientes.isNotEmpty()) FilaSugerencias(pendientes) { enviar(it) }
             }
         }
@@ -287,96 +301,76 @@ fun AsistenteScreen() {
     detalleId?.let { id -> if (token.isNotBlank()) ActividadDeAviso(id, token, alCerrar = { detalleId = null }) }
 }
 
-/** US-78 T2: botón «¿Qué hay ahora?» encima de la barra para escribir. */
+/** US-78 T2: atajo «¿Qué hay ahora?» encima de la barra para escribir: chip discreto, siempre a mano. */
 @Composable
 private fun BotonQueHayAhora(habilitado: Boolean, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().background(VynkBackground).padding(start = 12.dp, end = 12.dp, top = 6.dp)) {
+    Row(Modifier.fillMaxWidth().background(VynkBackground).padding(start = 16.dp, end = 16.dp, top = 8.dp)) {
         Row(
-            Modifier.sombraSuave(RoundedCornerShape(50), 5.dp).clip(RoundedCornerShape(50))
-                .background(if (habilitado) DegradadoVynk else SolidColor(VynkLine))
+            Modifier.clip(RoundedCornerShape(50)).background(VynkSurface)
+                .border(1.dp, VynkLine, RoundedCornerShape(50))
                 .presionable(enabled = habilitado, onClick = onClick)
-                .padding(horizontal = 16.dp, vertical = 10.dp)
+                .padding(horizontal = 12.dp, vertical = 8.dp)
                 .semantics { contentDescription = "Qué hay ahora: buscar actividades de este momento" },
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            if (habilitado) PuntoVivo(VynkSky) else Box(Modifier.size(7.dp).background(VynkSubtle, CircleShape))
-            Icon(Icons.Filled.Bolt, contentDescription = null, tint = Color.White, modifier = Modifier.size(17.dp))
-            Text(PREGUNTA_AHORA, color = Color.White, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge)
+            if (habilitado) PuntoVivo(VynkOk) else Box(Modifier.size(7.dp).background(VynkSubtle, CircleShape))
+            Text(PREGUNTA_AHORA, color = if (habilitado) VynkNavy else VynkSubtle, fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.labelMedium)
         }
     }
 }
 
 @Composable
 private fun CabeceraChat(estado: String, enLinea: Boolean, puedeReiniciar: Boolean, onNueva: () -> Unit) {
-    Box(Modifier.fillMaxWidth()) {
-        Box(Modifier.matchParentSize().background(
-            Brush.linearGradient(listOf(ColorSeccion.ASISTENTE, oscurecer(ColorSeccion.ASISTENTE, 0.55f)))))
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box {
-                Box(Modifier.size(46.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = VynkSky, modifier = Modifier.size(24.dp))
-                }
-                if (enLinea) PuntoVivo(modifier = Modifier.align(Alignment.BottomEnd))
-            }
+    Column(Modifier.fillMaxWidth().background(VynkSurface)) {
+        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 6.dp, top = 10.dp, bottom = 10.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Avatar()
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text("Asistente IA", color = Color.White, style = MaterialTheme.typography.titleMedium)
-                AnimatedContent(estado, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "estado") { e ->
-                    Text(e, color = Color(0xFFCFE0F7), style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                Text("Asistente VYNK", color = VynkNavy, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Box(Modifier.size(7.dp).clip(CircleShape).background(if (enLinea) VynkOk else VynkSubtle))
+                    AnimatedContent(estado, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "estado") { e ->
+                        Text(e, color = VynkMuted, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                    }
                 }
             }
             IconButton(onClick = onNueva, enabled = puedeReiniciar) {
                 Icon(Icons.Filled.AddComment, contentDescription = "Nueva conversación",
-                    tint = if (puedeReiniciar) Color.White else Color.White.copy(alpha = 0.35f))
+                    tint = if (puedeReiniciar) VynkNavy else VynkSubtle)
             }
         }
+        HorizontalDivider(color = VynkLine)
     }
 }
 
-/** Primera vez: saludo y preguntas sugeridas para empezar sin escribir. */
+/** Primera vez: saludo corto y hasta 4 preguntas sugeridas para empezar sin escribir. */
 @Composable
 private fun Bienvenida(sugerencias: List<String>, habilitado: Boolean, onElegir: (String) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Box(Modifier.aparecer(0)) {
-            BurbujaAsistente(MensajeAsistente("asistente",
-                "¡Hola! Soy el asistente de VYNK. Pregúntame dónde es una actividad, a qué hora empieza, si quedan cupos o qué requisitos tiene."))
+    Column(Modifier.fillMaxWidth().padding(top = 24.dp), horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Box(Modifier.aparecer(0).size(56.dp).clip(RoundedCornerShape(18.dp)).background(DegradadoVynk),
+            contentAlignment = Alignment.Center) {
+            Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = VynkCelesteMarca, modifier = Modifier.size(28.dp))
         }
-        Box(Modifier.padding(start = 46.dp).aparecer(1)) { TarjetaQueHayAhora(habilitado) { onElegir(PREGUNTA_AHORA) } }
-        Text("Prueba con una de estas", color = VynkMuted, style = MaterialTheme.typography.labelMedium,
-            modifier = Modifier.padding(start = 46.dp).aparecer(1))
-        sugerencias.forEachIndexed { i, s ->
+        Spacer(Modifier.height(6.dp))
+        Text("¿En qué te ayudo?", color = VynkNavy, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold,
+            modifier = Modifier.aparecer(0))
+        Text("Horarios, lugares, cupos y requisitos de las actividades.", color = VynkMuted,
+            style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, modifier = Modifier.aparecer(1))
+        Spacer(Modifier.height(14.dp))
+        sugerencias.take(4).forEachIndexed { i, s ->
             Row(
-                Modifier.padding(start = 46.dp).fillMaxWidth().aparecer(i + 2)
-                    .sombraSuave(RoundedCornerShape(16.dp), 4.dp).clip(RoundedCornerShape(16.dp)).background(Color.White)
-                    .presionable(enabled = habilitado) { onElegir(s) }.padding(horizontal = 14.dp, vertical = 12.dp),
+                Modifier.fillMaxWidth().aparecer(i + 2).clip(RoundedCornerShape(14.dp)).background(VynkSurface)
+                    .border(1.dp, VynkLine, RoundedCornerShape(14.dp))
+                    .presionable(enabled = habilitado) { onElegir(s) }.padding(horizontal = 14.dp, vertical = 13.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = VynkSky, modifier = Modifier.size(16.dp))
-                Text(s, color = MarinoChat, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null, tint = VynkLineStrong, modifier = Modifier.size(15.dp))
+                Text(s, color = MarinoChat, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f),
+                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = VynkSubtle, modifier = Modifier.size(16.dp))
             }
-        }
-    }
-}
-
-/** Invitación grande en la bienvenida: lo más útil cuando uno está en el campus. */
-@Composable
-private fun TarjetaQueHayAhora(habilitado: Boolean, onClick: () -> Unit) {
-    Box(
-        Modifier.fillMaxWidth().sombraSuave(RoundedCornerShape(20.dp), 8.dp).clip(RoundedCornerShape(20.dp))
-            .presionable(enabled = habilitado, onClick = onClick)
-    ) {
-        FondoVivo(Modifier.matchParentSize())
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(Color.White.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
-                Icon(Icons.Filled.Bolt, contentDescription = null, tint = VynkSky, modifier = Modifier.size(24.dp))
-            }
-            Column(Modifier.weight(1f)) {
-                Text(PREGUNTA_AHORA, color = Color.White, fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.titleMedium)
-                Text("Lo que está pasando y lo que empieza en la próxima hora", color = Color(0xFFD5E6FF),
-                    style = MaterialTheme.typography.bodySmall)
-            }
-            Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
         }
     }
 }
@@ -384,11 +378,12 @@ private fun TarjetaQueHayAhora(habilitado: Boolean, onClick: () -> Unit) {
 /** Después de cada respuesta: sugerencias en chips para seguir la conversación con un toque. */
 @Composable
 private fun FilaSugerencias(sugerencias: List<String>, onElegir: (String) -> Unit) {
-    LazyRow(contentPadding = PaddingValues(start = 46.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    LazyRow(contentPadding = PaddingValues(start = 38.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         items(sugerencias) { s ->
-            Text(s, color = AzulChat, style = MaterialTheme.typography.labelLarge, maxLines = 1,
+            Text(s, color = VynkNavy, style = MaterialTheme.typography.labelMedium, maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.widthIn(max = 260.dp).clip(RoundedCornerShape(50)).background(VynkBlueSoft)
+                modifier = Modifier.widthIn(max = 240.dp).clip(RoundedCornerShape(50)).background(VynkSurface)
+                    .border(1.dp, VynkLine, RoundedCornerShape(50))
                     .presionable { onElegir(s) }.padding(horizontal = 14.dp, vertical = 9.dp))
         }
     }
@@ -396,8 +391,8 @@ private fun FilaSugerencias(sugerencias: List<String>, onElegir: (String) -> Uni
 
 @Composable
 private fun Avatar() {
-    Box(Modifier.size(36.dp).clip(CircleShape).background(DegradadoVynk), contentAlignment = Alignment.Center) {
-        Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = VynkSky, modifier = Modifier.size(18.dp))
+    Box(Modifier.size(28.dp).clip(RoundedCornerShape(9.dp)).background(DegradadoVynk), contentAlignment = Alignment.Center) {
+        Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = VynkCelesteMarca, modifier = Modifier.size(15.dp))
     }
 }
 
@@ -405,8 +400,7 @@ private fun Avatar() {
 private fun BurbujaEscribiendo() {
     Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Avatar()
-        Box(Modifier.sombraSuave(RoundedCornerShape(20.dp, 20.dp, 20.dp, 6.dp), 4.dp)
-            .clip(RoundedCornerShape(20.dp, 20.dp, 20.dp, 6.dp)).background(Color.White).padding(horizontal = 18.dp, vertical = 16.dp)) {
+        Box(Modifier.clip(RoundedCornerShape(50)).background(VynkSurface2).padding(horizontal = 14.dp, vertical = 10.dp)) {
             PuntosEscribiendo()
         }
     }
@@ -415,9 +409,9 @@ private fun BurbujaEscribiendo() {
 @Composable
 private fun BurbujaFallida(pregunta: String, motivo: String, onReintentar: () -> Unit, onDescartar: () -> Unit) {
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(pregunta, color = Color.White, style = MaterialTheme.typography.bodyMedium,
+        Text(pregunta, color = VynkSobreTinta, style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.fillMaxWidth(0.8f).wrapContentWidth(Alignment.End)
-                .clip(RoundedCornerShape(20.dp, 20.dp, 6.dp, 20.dp)).background(AzulChat.copy(alpha = 0.45f))
+                .clip(RoundedCornerShape(20.dp, 20.dp, 6.dp, 20.dp)).background(VynkNavy.copy(alpha = 0.5f))
                 .padding(horizontal = 16.dp, vertical = 12.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Filled.ErrorOutline, contentDescription = null, tint = VynkError, modifier = Modifier.size(15.dp))
@@ -440,10 +434,10 @@ private fun BarraEscribir(texto: String, onCambiar: (String) -> Unit, habilitado
         verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Box(
-            Modifier.weight(1f).sombraSuave(RoundedCornerShape(24.dp), 6.dp).clip(RoundedCornerShape(24.dp))
-                .background(Color.White).padding(horizontal = 18.dp, vertical = 14.dp)
+            Modifier.weight(1f).clip(RoundedCornerShape(24.dp)).background(VynkSurface)
+                .border(1.dp, VynkLine, RoundedCornerShape(24.dp)).padding(horizontal = 18.dp, vertical = 14.dp)
         ) {
-            if (texto.isEmpty()) Text("Pregunta por horarios, lugares o requisitos…", color = VynkSubtle, style = MaterialTheme.typography.bodyMedium)
+            if (texto.isEmpty()) Text("Escribe tu pregunta…", color = VynkSubtle, style = MaterialTheme.typography.bodyMedium)
             BasicTextField(
                 value = texto, onValueChange = onCambiar, enabled = habilitado,
                 textStyle = MaterialTheme.typography.bodyMedium.copy(color = MarinoChat), maxLines = 4,
@@ -454,11 +448,11 @@ private fun BarraEscribir(texto: String, onCambiar: (String) -> Unit, habilitado
             )
         }
         Box(
-            Modifier.size(52.dp).graphicsLayer { scaleX = escala; scaleY = escala }.clip(CircleShape).background(colorBoton)
+            Modifier.size(50.dp).graphicsLayer { scaleX = escala; scaleY = escala }.clip(CircleShape).background(colorBoton)
                 .presionable(enabled = puedeEnviar, onClick = onEnviar),
             contentAlignment = Alignment.Center
         ) {
-            Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Enviar pregunta", tint = Color.White, modifier = Modifier.size(22.dp))
+            Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Enviar pregunta", tint = if (puedeEnviar) VynkSobreTinta else VynkSubtle, modifier = Modifier.size(22.dp))
         }
     }
 }
@@ -468,33 +462,36 @@ private fun BurbujaAsistente(mensaje: MensajeAsistente, onAbrir: (String) -> Uni
     val esUsuario = mensaje.rol == "usuario"
     Row(Modifier.fillMaxWidth(), horizontalArrangement = if (esUsuario) Arrangement.End else Arrangement.Start,
         verticalAlignment = Alignment.Bottom) {
-        if (!esUsuario) { Avatar(); Spacer(Modifier.width(10.dp)) }
+        if (!esUsuario) { Box(Modifier.align(Alignment.Top)) { Avatar() }; Spacer(Modifier.width(10.dp)) }
         Column(Modifier.fillMaxWidth(if (esUsuario) 0.82f else 1f), horizontalAlignment = if (esUsuario) Alignment.End else Alignment.Start) {
             val forma = if (esUsuario) RoundedCornerShape(20.dp, 20.dp, 6.dp, 20.dp) else RoundedCornerShape(20.dp, 20.dp, 20.dp, 6.dp)
-            Box(
-                Modifier.then(if (esUsuario) Modifier else Modifier.sombraSuave(forma, 4.dp)).clip(forma)
-                    .background(if (esUsuario) DegradadoUsuario else SolidColor(Color.White))
-                    .padding(horizontal = 16.dp, vertical = 12.dp)
+            if (esUsuario) Box(
+                Modifier.clip(forma).background(VynkNavy).padding(horizontal = 16.dp, vertical = 11.dp)
             ) {
-                Text(if (esUsuario) mensaje.contenido else textoVisible(mensaje),
-                    color = if (esUsuario) Color.White else MarinoChat, style = MaterialTheme.typography.bodyMedium)
-            }
+                Text(mensaje.contenido, color = VynkSobreTinta, style = MaterialTheme.typography.bodyMedium)
+            } else Text(
+                textoVisible(mensaje), color = MarinoChat, style = MaterialTheme.typography.bodyMedium,
+                lineHeight = 22.sp, modifier = Modifier.padding(top = 4.dp)
+            )
             if (!esUsuario && mensaje.ubicaciones.isNotEmpty()) {
                 Column(Modifier.fillMaxWidth().padding(top = 9.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                    mensaje.ubicaciones.take(7).forEach { lugar -> TarjetaUbicacionAsistente(lugar) }
+                    mensaje.ubicaciones.take(MAX_TARJETAS).forEach { lugar -> TarjetaUbicacionAsistente(lugar) }
+                    MasResultados(mensaje.ubicaciones.size)
                 }
             }
             if (!esUsuario && esConsultaDeActividades(mensaje.tipoConsulta) && mensaje.actividades.isNotEmpty()) {
                 Column(Modifier.fillMaxWidth().padding(top = 9.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                    mensaje.actividades.take(7).forEachIndexed { i, actividad ->
+                    mensaje.actividades.take(MAX_TARJETAS).forEachIndexed { i, actividad ->
                         if (mensaje.tipoConsulta == "ahora") TarjetaAhora(actividad, Modifier.aparecer(i), onAbrir)
                         else TarjetaActividadMomento(actividad)
                     }
+                    MasResultados(mensaje.actividades.size)
                 }
             }
             if (!esUsuario && mensaje.tipoConsulta == "requisitos" && mensaje.requisitos.isNotEmpty()) {
                 Column(Modifier.fillMaxWidth().padding(top = 9.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                    mensaje.requisitos.take(7).forEach { requisito -> TarjetaRequisitosAsistente(requisito) }
+                    mensaje.requisitos.take(MAX_TARJETAS).forEach { requisito -> TarjetaRequisitosAsistente(requisito) }
+                    MasResultados(mensaje.requisitos.size)
                 }
             }
             if (!esUsuario && mensaje.origen.isNotBlank()) {
@@ -507,18 +504,25 @@ private fun BurbujaAsistente(mensaje: MensajeAsistente, onAbrir: (String) -> Uni
     }
 }
 
-private val DegradadoUsuario = Brush.linearGradient(listOf(Color(0xFF1557D0), Color(0xFF0B2A5B)))
+/** Cuántas tarjetas se muestran por respuesta: lo justo para no saturar el chat. */
+private const val MAX_TARJETAS = 3
+
+@Composable
+private fun MasResultados(total: Int) {
+    if (total > MAX_TARJETAS) Text("y ${total - MAX_TARJETAS} más — pregunta con más detalle para afinar",
+        color = VynkMuted, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(start = 4.dp))
+}
 
 /** La tarjeta muestra únicamente datos procedentes de la actividad publicada. */
 @Composable
 private fun TarjetaUbicacionAsistente(lugar: UbicacionAsistente) {
     OutlinedCard(
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.outlinedCardColors(containerColor = Color.White),
+        colors = CardDefaults.outlinedCardColors(containerColor = VynkSurface),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(Modifier.padding(13.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Surface(color = Color(0xFFE8F0FD), shape = RoundedCornerShape(10.dp)) {
+            Surface(color = VynkBlueSoft, shape = RoundedCornerShape(10.dp)) {
                 Icon(Icons.Filled.Place, contentDescription = null, tint = AzulChat,
                     modifier = Modifier.padding(8.dp).size(21.dp))
             }
@@ -526,16 +530,16 @@ private fun TarjetaUbicacionAsistente(lugar: UbicacionAsistente) {
                 Text(lugar.nombre.ifBlank { "Actividad publicada" }, color = MarinoChat,
                     fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
                 Text(if (lugar.confirmada) "Ubicación registrada" else "Ubicación por confirmar",
-                    color = if (lugar.confirmada) Color(0xFF12805C) else Color(0xFF92592A),
+                    color = if (lugar.confirmada) VynkOk else VynkWarn,
                     style = MaterialTheme.typography.labelSmall)
                 Text(lugar.lugar, color = AzulChat, fontWeight = FontWeight.Bold,
                     style = MaterialTheme.typography.bodyMedium)
                 lugar.detalles().forEach { detalle ->
-                    Text(detalle, color = Color(0xFF55657E), style = MaterialTheme.typography.bodySmall)
+                    Text(detalle, color = VynkMuted, style = MaterialTheme.typography.bodySmall)
                 }
                 if (lugar.fecha.isNotBlank()) Text(
                     lugar.fecha + if (lugar.horaInicio.isNotBlank()) " · ${lugar.horaInicio}" else "",
-                    color = Color(0xFF55657E), style = MaterialTheme.typography.labelSmall)
+                    color = VynkMuted, style = MaterialTheme.typography.labelSmall)
             }
         }
     }
@@ -547,21 +551,21 @@ private fun TarjetaUbicacionAsistente(lugar: UbicacionAsistente) {
 private fun TarjetaActividadMomento(actividad: ActividadMomentoAsistente) {
     OutlinedCard(
         modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.outlinedCardColors(containerColor = Color.White)
+        colors = CardDefaults.outlinedCardColors(containerColor = VynkSurface)
     ) {
         Row(Modifier.padding(13.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Surface(color = Color(0xFFE8F0FD), shape = RoundedCornerShape(10.dp)) {
+            Surface(color = VynkBlueSoft, shape = RoundedCornerShape(10.dp)) {
                 Icon(Icons.Filled.Schedule, contentDescription = null, tint = AzulChat,
                     modifier = Modifier.padding(8.dp).size(21.dp))
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Text(actividad.nombre, color = MarinoChat, fontWeight = FontWeight.Bold,
                     style = MaterialTheme.typography.bodyMedium)
-                Text(actividad.horario(), color = Color(0xFF415D85), style = MaterialTheme.typography.bodySmall)
+                Text(actividad.horario(), color = VynkMuted, style = MaterialTheme.typography.bodySmall)
                 if (actividad.organizador.isNotBlank()) Text(
-                    "Organiza: ${actividad.organizador}", color = Color(0xFF55657E),
+                    "Organiza: ${actividad.organizador}", color = VynkMuted,
                     style = MaterialTheme.typography.bodySmall)
-                Text(actividad.etiquetaCupos(), color = Color(0xFF12805C),
+                Text(actividad.etiquetaCupos(), color = VynkOk,
                     fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelSmall)
             }
         }
@@ -578,7 +582,7 @@ private fun TarjetaAhora(a: ActividadMomentoAsistente, modifier: Modifier = Modi
     val color = if (a.enCurso) VynkOk else AzulChat
     val forma = RoundedCornerShape(18.dp)
     Row(
-        modifier.fillMaxWidth().height(IntrinsicSize.Min).sombraSuave(forma, 5.dp).clip(forma).background(Color.White)
+        modifier.fillMaxWidth().height(IntrinsicSize.Min).sombraSuave(forma, 5.dp).clip(forma).background(VynkSurface)
             .presionable(enabled = a.id.isNotBlank()) { onAbrir(a.id) }
             .semantics { contentDescription = "${a.nombre}. ${a.etiquetaAhora()}" }
     ) {
@@ -621,20 +625,20 @@ private fun Etiqueta(texto: String, color: Color, fondo: Color) {
 private fun TarjetaRequisitosAsistente(datos: RequisitosAsistente) {
     OutlinedCard(
         modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.outlinedCardColors(containerColor = Color.White)
+        colors = CardDefaults.outlinedCardColors(containerColor = VynkSurface)
     ) {
         Row(Modifier.padding(13.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Surface(color = Color(0xFFE8F0FD), shape = RoundedCornerShape(10.dp)) {
+            Surface(color = VynkBlueSoft, shape = RoundedCornerShape(10.dp)) {
                 Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = AzulChat,
                     modifier = Modifier.padding(8.dp).size(21.dp))
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 Text(datos.nombre, color = MarinoChat, fontWeight = FontWeight.Bold,
                     style = MaterialTheme.typography.bodyMedium)
-                Text(datos.estado(), color = if (datos.tieneInformacion()) Color(0xFF12805C) else Color(0xFF92592A),
+                Text(datos.estado(), color = if (datos.tieneInformacion()) VynkOk else VynkWarn,
                     style = MaterialTheme.typography.labelSmall)
                 if (datos.tieneInformacion()) datos.items.take(12).forEach { item ->
-                    Text("• $item", color = Color(0xFF405C7B), style = MaterialTheme.typography.bodySmall)
+                    Text("• $item", color = VynkMuted, style = MaterialTheme.typography.bodySmall)
                 }
             }
         }

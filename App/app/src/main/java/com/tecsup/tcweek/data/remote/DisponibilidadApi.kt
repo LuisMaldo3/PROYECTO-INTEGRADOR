@@ -53,7 +53,7 @@ object DisponibilidadApi {
                 404 -> "Actualiza Spring Boot para gestionar tu disponibilidad."
                 413 -> "La foto supera el máximo de 5 MB."
                 503 -> "Gemini no está disponible. Revisa GEMINI_API_KEY."
-                else -> "Error HTTP $code. Revisa tu horario o la conexión."
+                else -> mensajeHttp("No se pudo guardar tu horario", code)
             })
             JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
         } finally { conn.disconnect() }

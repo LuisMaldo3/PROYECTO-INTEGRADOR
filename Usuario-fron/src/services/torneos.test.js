@@ -65,3 +65,36 @@ test('un torneo antiguo (solo departamentos) se sigue viendo igual', () => {
   assert.equal(equipo(viejo, 'td').departamento, 'td')
   assert.equal(equipo(viejo, null), null)
 })
+
+test('llaves estilo mundial: mitades enfrentadas, final y tercer puesto al centro', async () => {
+  const { dividirLlaves } = await import('./torneos.js')
+  const ps = [
+    { id: 'c1', ronda: 1, nombreRonda: 'Cuartos', posicion: 1 }, { id: 'c2', ronda: 1, nombreRonda: 'Cuartos', posicion: 2 },
+    { id: 'c3', ronda: 1, nombreRonda: 'Cuartos', posicion: 3 }, { id: 'c4', ronda: 1, nombreRonda: 'Cuartos', posicion: 4 },
+    { id: 's1', ronda: 2, nombreRonda: 'Semifinal', posicion: 1 }, { id: 's2', ronda: 2, nombreRonda: 'Semifinal', posicion: 2 },
+    { id: 'f', ronda: 3, nombreRonda: 'Final', posicion: 1 }, { id: 't', ronda: 3, nombreRonda: 'Final', posicion: 2, tercerPuesto: true },
+  ]
+  const r = dividirLlaves(ps)
+  assert.deepEqual(r.izquierda.map((x) => x.partidos.map((p) => p.id)), [['c1', 'c2'], ['s1']])
+  assert.deepEqual(r.derecha.map((x) => x.partidos.map((p) => p.id)), [['c3', 'c4'], ['s2']])
+  assert.equal(r.final.id, 'f')
+  assert.equal(r.tercero.id, 't')
+  assert.equal(r.nombreFinal, 'Final')
+  assert.deepEqual(dividirLlaves([]).izquierda, [])
+})
+
+test('podio: campeón, subcampeón y ganador del partido por el tercer puesto', async () => {
+  const { podio } = await import('./torneos.js')
+  const t = { campeon: 'qui', subcampeon: 'td', partidos: [{ tercerPuesto: true, estado: 'finalizado', ganador: 'ele' }] }
+  assert.deepEqual(podio(t), ['qui', 'td', 'ele'])
+  assert.deepEqual(podio({ campeon: null, partidos: [{ tercerPuesto: true, estado: 'pendiente', ganador: null }] }), [null, null, null])
+})
+
+test('fecha corta para las llaves y porcentaje de avance', async () => {
+  const { fechaCorta, porcentajeAvance } = await import('./torneos.js')
+  assert.equal(fechaCorta('2026-11-26'), 'Jue 26 nov')
+  assert.equal(fechaCorta('2026-02-30'), '')
+  assert.equal(fechaCorta(null), '')
+  assert.equal(porcentajeAvance({ jugados: 5, total: 8 }), 63)
+  assert.equal(porcentajeAvance({ jugados: 0, total: 0 }), 0)
+})

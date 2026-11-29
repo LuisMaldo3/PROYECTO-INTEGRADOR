@@ -111,7 +111,7 @@ class ListaYDetalleUsuariosTests(SimpleTestCase):
         datos = json.loads(r.content)
         self.assertEqual(datos["total"], 3)
         self.assertEqual(
-            sorted(datos["usuarios"][0]), ["activo", "correo", "id", "nombre", "rol"])
+            sorted(datos["usuarios"][0]), ["activo", "areaDeclarada", "areaTecsup", "areaVerificada", "correo", "id", "nombre", "rol"])
         self.assertNotIn("passwordHash", r.content.decode())
         self.assertNotIn("SECRETO", r.content.decode())
 

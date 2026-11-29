@@ -49,6 +49,7 @@ export function OrganizadorReporte({ token }) {
 
   return <div className="org-pagina">
     <a className="org-regresar" href="#/organizador-actividades">Volver a mis actividades</a>
+    <div className="pagina-intro"><h1>Reportar un problema</h1><p>Administración revisará tu reporte.</p></div>
     {errorActividad && <div className="org-alerta" role="alert">{errorActividad}</div>}
     {reporte ? <div className="org-confirmacion" role="status"><span className="org-confirmacion__marca">✓</span><h3>Reporte enviado correctamente</h3><p>Tu incidencia ha quedado registrada en el sistema. Puedes utilizar este identificador como referencia:</p><code>{reporte.id}</code><div><a href="#/organizador-actividades" className="org-boton org-boton--primario">Volver a mis actividades</a><button type="button" className="org-boton org-boton--suave" onClick={() => setReporte(null)}>Enviar otro reporte</button></div></div> : <div className="org-formulario-layout">
       <form className="org-formulario" onSubmit={enviar}>
@@ -58,7 +59,7 @@ export function OrganizadorReporte({ token }) {
         {error && <div className="org-alerta" role="alert">{error}</div>}
         <button className="org-boton org-boton--primario org-boton--grande" disabled={!actividad || enviando || !categoria || descripcion.trim().length < 15} type="submit">{enviando ? 'Enviando reporte…' : 'Enviar reporte'}</button>
       </form>
-      <aside className="org-ayuda"><span aria-hidden="true">ⓘ</span><h3>¿Qué incluir en tu reporte?</h3><p>Explica el problema con claridad para que pueda revisarse. Si afecta el desarrollo de la actividad, incluye el horario y la ubicación.</p><p>El reporte quedará asociado a tu cuenta de organizador y a la actividad seleccionada.</p></aside>
+      <aside className="org-ayuda"><span aria-hidden="true">ⓘ</span><h3>Para que se resuelva rápido</h3><p>Indica qué pasó, cuándo y dónde. El reporte queda asociado a tu cuenta y a esta actividad.</p></aside>
     </div>}
   </div>
 }

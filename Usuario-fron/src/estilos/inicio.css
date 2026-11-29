@@ -74,7 +74,7 @@
 .inicio-avisos__lista summary::-webkit-details-marker { display: none; }
 .inicio-avisos__lista summary::after { content: '+'; position: absolute; right: 16px; top: 50%; transform: translateY(-50%); font-size: 1.2rem; color: var(--texto-3); }
 .inicio-avisos__lista details[open] summary::after { content: '−'; }
-.inicio-avisos__lista summary strong { font-size: .94rem; color: var(--tinta); }
+.inicio-avisos__lista summary strong { font-size: .94rem; color: var(--titulo); }
 .inicio-avisos__lista details p { padding: 0 16px 14px; font-size: .88rem; color: var(--texto-2); white-space: pre-wrap; }
 .vynk-credito-aviso { font-size: .74rem; color: var(--texto-3); }
 
@@ -88,9 +88,9 @@
 .inicio-lista a:hover { background: var(--superficie-2); }
 .inicio-lista img { width: 64px; height: 44px; object-fit: cover; border-radius: 6px; flex: none; }
 .inicio-lista div { display: grid; min-width: 0; line-height: 1.3; }
-.inicio-lista strong { font-size: .9rem; color: var(--tinta); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.inicio-lista strong { font-size: .9rem; color: var(--titulo); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .inicio-lista small { font-size: .78rem; color: var(--texto-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.inicio-lista__fecha { display: grid; justify-items: center; min-width: 40px; font-family: var(--fuente-titulo); font-size: 1.3rem; font-weight: 750; color: var(--tinta); line-height: 1; }
+.inicio-lista__fecha { display: grid; justify-items: center; min-width: 40px; font-family: var(--fuente-titulo); font-size: 1.3rem; font-weight: 750; color: var(--titulo); line-height: 1; }
 .inicio-lista__fecha small { font-family: var(--fuente); font-size: .68rem; font-weight: 650; margin-top: 2px; }
 
 @media (max-width: 1080px) {

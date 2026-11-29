@@ -22,6 +22,15 @@ val backendUrl: String = providers
     .trimEnd('/')
     .ifEmpty { "http://10.0.2.2:8081" }
 
+// Huellas SHA-1 registradas para Google en app/google-services.json. La app compara la suya con estas para
+// explicar por qué falla «Continuar con Google» (celular sin cuenta o app compilada en una PC no registrada).
+val huellasGoogle: String = file("google-services.json").takeIf { it.exists() }?.readText()
+    ?.let { texto ->
+        Regex("\"certificate_hash\"\\s*:\\s*\"([0-9a-fA-F]{40})\"").findAll(texto)
+            .map { it.groupValues[1].lowercase() }.distinct().joinToString(",")
+    }
+    .orEmpty()
+
 android {
     namespace = "com.tecsup.tcweek"
 
@@ -37,6 +46,7 @@ android {
         versionName = "1.0"
 
         buildConfigField("String", "BACKEND_URL", "\"$backendUrl\"")
+        buildConfigField("String", "HUELLAS_GOOGLE", "\"$huellasGoogle\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

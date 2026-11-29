@@ -82,3 +82,11 @@ fun estiloCategoria(id: String? = null, nombre: String? = null): EstiloCategoria
 
 /** "1 actividad" / "3 actividades". */
 fun cantidad(n: Int, singular: String, plural: String): String = "$n ${if (n == 1) singular else plural}"
+
+private val MESES_CORTOS = listOf("ENE", "FEB", "MAR", "ABR", "MAY", "JUN", "JUL", "AGO", "SEP", "OCT", "NOV", "DIC")
+
+/** "2026-10-19" → ("19", "OCT") para la etiqueta de fecha de la tarjeta (como en la web); null si no hay fecha. */
+fun diaYMes(iso: String?): Pair<String, String>? {
+    val fecha = fechaValida(iso) ?: return null
+    return fecha.dayOfMonth.toString() to MESES_CORTOS[fecha.monthValue - 1]
+}

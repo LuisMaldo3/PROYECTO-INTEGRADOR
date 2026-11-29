@@ -66,6 +66,6 @@ class InteresesServiceTest {
     @Test
     void elCatalogoInicialIncluyeLosTemasDelTcWeek() {
         Set<String> ids = InteresesIniciales.CATALOGO.stream().map(Interes::getId).collect(Collectors.toSet());
-        assertTrue(ids.containsAll(Set.of("teatro", "musica", "tecnologia", "ia", "videojuegos", "deportes", "gastronomia")));
+        assertTrue(ids.containsAll(Set.of("deportes", "conferencias", "concursos", "musica", "arte", "tecnologia", "cultura")));
     }
 }

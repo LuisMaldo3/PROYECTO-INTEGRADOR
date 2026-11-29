@@ -2,9 +2,10 @@ package com.tecsup.tcweek.recordatorios
 
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
-import com.tecsup.tcweek.data.CambiosAgenda
-import com.tecsup.tcweek.data.PreferenciaRecomendaciones
-import com.tecsup.tcweek.data.leerAvisoActividad
+import com.tecsup.tcweek.domain.CambiosAgenda
+import com.tecsup.tcweek.data.remote.PreferenciaRecomendaciones
+import com.tecsup.tcweek.domain.leerAvisoActividad
+import com.tecsup.tcweek.domain.leerAvisoCampus
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -23,6 +24,13 @@ class ServicioMensajes : FirebaseMessagingService() {
 
     /** Llega con la app abierta, en segundo plano o cerrada, porque el backend envía solo «datos». */
     override fun onMessageReceived(message: RemoteMessage) {
+        // Aviso publicado para todo el campus (no ligado a una actividad): se muestra al instante y se marca como
+        // visto, para que la revisión periódica local no lo repita.
+        leerAvisoCampus(message.data)?.let { campus ->
+            NotificadorAvisos.mostrarAvisoCampus(applicationContext, campus)
+            AvisosLocales.marcarVisto(applicationContext, campus.id)
+            return
+        }
         val aviso = leerAvisoActividad(message.data) ?: return
         // Si apagó las recomendaciones, una que ya venía en camino tampoco se muestra.
         if (aviso.esRecomendacion && !PreferenciaRecomendaciones(applicationContext).activas()) return

@@ -29,6 +29,8 @@ public class SugerenciasHuecosService {
     }
     public record Franja(LocalTime inicio, LocalTime fin) {}
     private static final LocalTime ABRE = LocalTime.of(8, 0), CIERRA = LocalTime.of(21, 0);
+    /** Cuántas sugerencias muestra «Para ti» como máximo. */
+    static final int MAXIMO = 6;
     private static final Set<String> AREAS_TECSUP = Set.of("Gestión y Producción", "Tecnología Digital",
             "Minería y Procesos Químicos", "Electricidad y Electrónica", "Mecánica");
 
@@ -130,7 +132,7 @@ public class SugerenciasHuecosService {
             .thenComparing(a -> String.valueOf(a.get("horaInicio"))))
             .filter(a -> seleccionadas.add(String.valueOf(a.get("id"))))
             .forEach(prioridad::add);
-        var elegidas = AgendaSugeridaService.sinCruces(datos.inscritas(), prioridad, motivos, 6);
+        var elegidas = AgendaSugeridaService.sinCruces(datos.inscritas(), prioridad, motivos, MAXIMO);
         List<Map<String, Object>> salida = new ArrayList<>();
         for (var a : elegidas) {
             var fecha = LocalDate.parse(String.valueOf(a.get("fecha")));
@@ -147,6 +149,51 @@ public class SugerenciasHuecosService {
             item.put("motivoHorario", MotivosHorarioService.detalle(hueco.inicio(), hueco.fin()));
             salida.add(item);
         }
+        // «Para ti» no debe esconder lo que coincide con tus intereses: si una actividad de tus temas no cabe entera en
+        // tus horas libres (choca con una clase o termina después de las 21:00), igual se muestra, DESPUÉS de las que
+        // sí caben y marcada para que revises si puedes ir. Nunca se propone una que choque con tus inscripciones.
+        if (salida.size() < MAXIMO) {
+            Set<String> yaEstan = new HashSet<>();
+            salida.forEach(a -> yaEstan.add(String.valueOf(a.get("id"))));
+            List<Map<String, Object>> deInteres = DescartesRecomendacionesService.excluir(datos.disponibles(),
+                            descartes.idsDescartados(usuario)).stream()
+                    .filter(SugerenciasHuecosService::competenciaDisponible)
+                    .filter(a -> !yaEstan.contains(String.valueOf(a.get("id"))))
+                    .filter(a -> TemasInteres.afinidad(a, datos.intereses()) > 0)
+                    .sorted(Comparator.<Map<String, Object>>comparingInt(a -> -TemasInteres.afinidad(a, datos.intereses()))
+                            .thenComparing(a -> String.valueOf(a.get("fecha")))
+                            .thenComparing(a -> String.valueOf(a.get("horaInicio"))))
+                    .toList();
+            // Todas las de tus intereses se muestran, aunque se crucen entre sí o con algo en lo que ya estás
+            // inscrito: el estudiante decide. El sello «Revisa tu horario» y el motivo dicen por qué.
+            for (var a : deInteres) {
+                if (salida.size() >= MAXIMO) break;
+                boolean chocaConInscripcion = AgendaSugeridaService.sinCruces(datos.inscritas(), List.of(a), motivos, 1).isEmpty();
+                var item = fueraDeHorasLibres(a, datos.intereses());
+                if (chocaConInscripcion) item.put("motivoHorario", "Se cruza con una actividad en la que ya estás inscrito.");
+                else if (!filtrarCompatibles(List.of(a), clases, datos.inscritas()).isEmpty()) {
+                    // Cabe en tus horas libres; solo se cruza con otra sugerencia de esta lista.
+                    String tema = RecomendacionesAppService.interesCoincidente(a, datos.intereses());
+                    item.put("motivo", "Es de tu interés" + (tema == null ? "" : " en " + tema)
+                            + " y cabe en tus horas libres, pero se cruza con otra sugerencia: elige la que prefieras.");
+                    item.put("motivoHorario", "Se cruza con otra sugerencia de esta lista.");
+                }
+                salida.add(item);
+            }
+        }
+        // Sin nada de tus temas ni en tus horas libres: «Para ti» no queda en blanco si hay actividades publicadas.
+        // Se muestran las próximas que no chocan con tus inscripciones, avisando que no son de tus intereses.
+        if (salida.isEmpty()) {
+            List<Map<String, Object>> proximas = DescartesRecomendacionesService.excluir(datos.disponibles(),
+                            descartes.idsDescartados(usuario)).stream()
+                    .filter(SugerenciasHuecosService::competenciaDisponible)
+                    .sorted(Comparator.<Map<String, Object>, String>comparing(a -> String.valueOf(a.get("fecha")))
+                            .thenComparing(a -> String.valueOf(a.get("horaInicio"))))
+                    .toList();
+            for (var a : AgendaSugeridaService.sinCruces(datos.inscritas(), proximas, motivos, MAXIMO))
+                salida.add(proximaSinInteres(a));
+        }
+        List<Map<String, Object>> ocultas = explicarOcultas(datos, salida, descartes.idsDescartados(usuario));
         List<Map<String, String>> intervalos = new ArrayList<>();
         porFecha.entrySet().stream().sorted(Map.Entry.comparingByKey()).limit(25).forEach(ent -> {
             for (Franja h : ent.getValue()) if (intervalos.size() < 70)
@@ -155,6 +202,123 @@ public class SugerenciasHuecosService {
         boolean algunaIa = usaIa && salida.stream().anyMatch(a -> motivos.containsKey(String.valueOf(a.get("id"))));
         return Map.of("configurado", true, "origen", salida.isEmpty() ? "sin_actividades" : algunaIa ? "ia" : "reglas",
             "aviso", "Disponibilidad semanal confirmada. Franja de sugerencias: 08:00 a 21:00 (hora de Lima). Verifica tus compromisos adicionales.",
-            "actividades", salida, "huecos", intervalos);
+            "actividades", salida, "huecos", intervalos, "ocultas", ocultas);
+    }
+
+    /** Próxima actividad que no es de tus temas: solo se usa para que «Para ti» no quede vacío. */
+    static Map<String, Object> proximaSinInteres(Map<String, Object> actividad) {
+        var item = new LinkedHashMap<>(actividad);
+        item.put("cabeEnHorario", false);
+        item.put("fueraDeHorasLibres", true);
+        item.put("motivo", "Próxima actividad publicada. No coincide con tus intereses ni cabe entera en tus horas libres.");
+        item.put("motivoHorario", "Revisa tu horario antes de inscribirte.");
+        return item;
+    }
+
+    /**
+     * Diagnóstico de «Para ti» (GET /api/recomendaciones/diagnostico): cada actividad publicada con el motivo por el
+     * que aparece o no. Sirve para entender por qué no sale un evento recién creado por el administrador.
+     */
+    public Map<String, Object> diagnostico(String usuario) {
+        var configuracion = disponibilidad.obtener(usuario);
+        var datos = contexto.reunir(usuario);
+        var resultado = generar(usuario);
+        Set<String> mostradas = new HashSet<>();
+        Object lista = resultado.get("actividades");
+        if (lista instanceof List<?> l) for (Object o : l) if (o instanceof Map<?, ?> m) mostradas.add(String.valueOf(m.get("id")));
+        Set<String> descartadas = descartes.idsDescartados(usuario);
+        List<Map<String, Object>> todas = new ArrayList<>(datos.disponibles());
+        todas.addAll(datos.ocultas());
+        List<BloqueOcupado> clases = configuracion.getBloques() == null ? List.of() : configuracion.getBloques();
+        List<Map<String, Object>> filas = new ArrayList<>();
+        for (var a : todas) {
+            String id = String.valueOf(a.get("id"));
+            String tema = RecomendacionesAppService.interesCoincidente(a, datos.intereses());
+            String razon;
+            if (mostradas.contains(id)) razon = "Aparece en «Para ti».";
+            else if (a.get("razonOculta") != null) razon = String.valueOf(a.get("razonOculta"));
+            else if (descartadas.contains(id)) razon = "La marcaste como «No me interesa».";
+            else if (!competenciaDisponible(a)) razon = "Está cancelada, finalizada, sin cupos o fuera de las cinco áreas.";
+            else if (!configuracion.isConfirmado()) razon = "Primero confirma tu horario semanal.";
+            else if (filtrarCompatibles(List.of(a), clases, datos.inscritas()).isEmpty())
+                razon = tema == null ? "No coincide con tus intereses y no cabe en tus horas libres."
+                        : "Es de tus intereses pero choca con una actividad en la que estás inscrito.";
+            else razon = "Cabe en tus horas libres, pero ya hay " + MAXIMO + " sugerencias.";
+            Map<String, Object> fila = new LinkedHashMap<>();
+            fila.put("id", id);
+            fila.put("nombre", a.get("nombre"));
+            fila.put("fecha", a.get("fecha"));
+            fila.put("horaInicio", a.get("horaInicio"));
+            fila.put("horaFin", a.get("horaFin"));
+            fila.put("estado", a.get("estado"));
+            fila.put("areaTecsup", a.get("areaTecsup"));
+            fila.put("tema", tema);
+            fila.put("mostrada", mostradas.contains(id));
+            fila.put("razon", razon);
+            filas.add(fila);
+        }
+        filas.sort(Comparator.comparing((Map<String, Object> f) -> String.valueOf(f.get("fecha")))
+                .thenComparing(f -> String.valueOf(f.get("horaInicio"))));
+        Map<String, Object> r = new LinkedHashMap<>();
+        r.put("version", "para-ti-3");
+        r.put("horarioConfirmado", configuracion.isConfirmado());
+        r.put("intereses", datos.intereses());
+        r.put("publicadas", filas.size());
+        r.put("mostradas", mostradas.size());
+        r.put("actividades", filas);
+        return r;
+    }
+
+    /**
+     * Actividades de tus intereses que «Para ti» no muestra, con el motivo en palabras del estudiante:
+     * ya inscrito, sin cupos, fecha pasada, marcada «No me interesa», cancelada o con cruce con tus inscripciones.
+     */
+    static List<Map<String, Object>> explicarOcultas(ContextoAgendaSugeridaService.Contexto datos,
+                                                    List<Map<String, Object>> mostradas, Set<String> descartadas) {
+        if (datos.intereses() == null || datos.intereses().isEmpty()) return List.of();
+        Set<String> vistas = new HashSet<>();
+        mostradas.forEach(a -> vistas.add(String.valueOf(a.get("id"))));
+        List<Map<String, Object>> candidatas = new ArrayList<>(datos.ocultas());
+        for (var a : datos.disponibles()) {
+            String id = String.valueOf(a.get("id"));
+            if (vistas.contains(id)) continue;
+            String razon = descartadas != null && descartadas.contains(id) ? "La marcaste como «No me interesa»."
+                    : !competenciaDisponible(a) ? "Está cancelada, finalizada, sin cupos o fuera de las cinco áreas."
+                    : mostradas.size() >= MAXIMO ? "Ya hay " + MAXIMO + " sugerencias arriba; también la ves en el catálogo."
+                    : "Se cruza con una actividad en la que ya estás inscrito.";
+            var copia = new LinkedHashMap<>(a);
+            copia.put("razonOculta", razon);
+            candidatas.add(copia);
+        }
+        List<Map<String, Object>> salida = new ArrayList<>();
+        for (var a : candidatas) {
+            // Las de fechas pasadas no sirven al estudiante y tapaban las vigentes (el límite es 8).
+            if (ContextoAgendaSugeridaService.FECHA_PASADA.equals(a.get("razonOculta"))) continue;
+            if (salida.size() >= 8 || TemasInteres.afinidad(a, datos.intereses()) == 0) continue;
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("id", String.valueOf(a.get("id")));
+            item.put("nombre", String.valueOf(a.getOrDefault("nombre", "Actividad")));
+            item.put("fecha", a.get("fecha"));
+            item.put("horaInicio", a.get("horaInicio"));
+            item.put("horaFin", a.get("horaFin"));
+            item.put("tema", RecomendacionesAppService.interesCoincidente(a, datos.intereses()));
+            item.put("razon", a.get("razonOculta"));
+            salida.add(item);
+        }
+        return salida;
+    }
+
+    /** Sugerencia de tus intereses que no cabe en tus horas libres: se marca para que la web y la app lo avisen. */
+    static Map<String, Object> fueraDeHorasLibres(Map<String, Object> actividad, List<String> intereses) {
+        var item = new LinkedHashMap<>(actividad);
+        String tema = RecomendacionesAppService.interesCoincidente(actividad, intereses);
+        item.put("cabeEnHorario", false);
+        item.put("fueraDeHorasLibres", true);
+        item.put("motivo", "Es de tu interés" + (tema == null ? "" : " en " + tema)
+                + ", pero no cabe entera en tus horas libres: revisa si puedes asistir.");
+        item.put("motivoHorario", Boolean.TRUE.equals(actividad.get("horaFinEstimada"))
+                ? "No tiene hora de fin publicada; la calculamos hasta las " + actividad.get("horaFin") + ". Revisa si puedes asistir."
+                : "Se cruza con tu horario de clases o termina después de las 21:00.");
+        return item;
     }
 }

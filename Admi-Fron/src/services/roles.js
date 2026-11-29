@@ -1,6 +1,6 @@
 /** Roles que el administrador puede asignar (mismos que Admin-back: usuarios/roles.py). */
 export const ROLES = [
-  { valor: 'usuario', etiqueta: 'Usuario' },
+  { valor: 'usuario', etiqueta: 'Estudiante' },
   { valor: 'organizador', etiqueta: 'Organizador' },
   { valor: 'administrador', etiqueta: 'Administrador' },
 ]

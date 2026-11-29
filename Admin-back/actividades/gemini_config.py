@@ -49,13 +49,15 @@ MENSAJES = {
     'cuota': 'Se alcanzó el límite de uso gratuito de la IA. Espera unos minutos o revisa tu cuota en Google AI Studio.',
     'modelo_no_disponible': 'El modelo de IA configurado ya no existe en Google y ninguno de respaldo respondió. Cambia GEMINI_MODEL por uno vigente.',
     'sin_conexion': 'No se pudo conectar con Google. Revisa la conexión a internet del servidor.',
+    'tiempo_agotado': 'La IA tardó demasiado en responder. Vuelve a intentarlo: los modelos nuevos de Gemini piensan antes de contestar y a veces demoran.',
+    'sin_respuesta': 'La IA respondió sin texto (usó todo su espacio en pensar). Vuelve a intentarlo.',
     'error': 'Google no pudo responder ahora. Inténtalo de nuevo en unos minutos.',
 }
 
 
 class GeminiError(Exception):
     """Falla de la IA con un tipo (`sin_clave`, `clave_invalida`, `clave_vencida`, `api_desactivada`, `clave_restringida`,
-    `sin_permiso`, `region`, `cuota`, `modelo_no_disponible`, `sin_conexion`, `error`), un mensaje en español listo para
+    `sin_permiso`, `region`, `cuota`, `modelo_no_disponible`, `sin_conexion`, `tiempo_agotado`, `sin_respuesta`, `error`), un mensaje en español listo para
     mostrar y, si Google explicó la causa, `detalle` con su texto (sin la clave)."""
 
     def __init__(self, tipo, mensaje=None, detalle=None):
@@ -109,12 +111,34 @@ def _clasificar(codigo, cuerpo):
     return 'error'
 
 
-def llamar_gemini(cuerpo, clave, modelo, timeout=10, abrir=None):
+# Los modelos actuales (Gemini 2.5 y 3.x) «piensan» antes de responder: tardan más y ese pensamiento cuenta dentro de
+# maxOutputTokens. Con límites chicos (20-600) o esperas de 10 s la respuesta llegaba vacía o se cortaba por tiempo,
+# y el panel lo mostraba como «sin conexión». Por eso cada llamada espera al menos 45 s y deja espacio suficiente.
+TIEMPO_MINIMO = 45
+TOKENS_MINIMOS = 4096
+
+
+def _con_espacio_para_pensar(cuerpo):
+    """Copia de `cuerpo` con maxOutputTokens de al menos TOKENS_MINIMOS (sin tocar el original)."""
+    generacion = cuerpo.get('generationConfig') if isinstance(cuerpo, dict) else None
+    if not isinstance(generacion, dict) or 'maxOutputTokens' not in generacion:
+        return cuerpo
+    return {**cuerpo, 'generationConfig': {**generacion, 'maxOutputTokens': max(int(generacion['maxOutputTokens'] or 0), TOKENS_MINIMOS)}}
+
+
+def _es_tiempo_agotado(excepcion):
+    motivo = getattr(excepcion, 'reason', excepcion)
+    return isinstance(excepcion, TimeoutError) or isinstance(motivo, TimeoutError) or 'timed out' in str(motivo).lower()
+
+
+def llamar_gemini(cuerpo, clave, modelo, timeout=TIEMPO_MINIMO, abrir=None):
     """Envía `cuerpo` (dict) a Gemini y devuelve la respuesta (dict). Si el modelo no existe prueba los de respaldo.
     Lanza GeminiError con la causa real; la clave nunca sale en los mensajes."""
     if not clave:
         raise GeminiError('sin_clave')
     abrir = abrir or _request.urlopen
+    timeout = max(timeout or 0, TIEMPO_MINIMO)
+    cuerpo = _con_espacio_para_pensar(cuerpo)
     modelos = [modelo] + [m for m in MODELOS_DE_RESPALDO if m != modelo]
     datos = json.dumps(cuerpo).encode('utf-8')
     for nombre in modelos:
@@ -135,8 +159,8 @@ def llamar_gemini(cuerpo, clave, modelo, timeout=10, abrir=None):
             if tipo == 'modelo_no_disponible':
                 continue  # prueba el siguiente modelo
             raise GeminiError(tipo, detalle=_detalle_google(detalle)[2] or None) from None
-        except (_error.URLError, TimeoutError, OSError):
-            raise GeminiError('sin_conexion') from None
+        except (_error.URLError, TimeoutError, OSError) as e:
+            raise GeminiError('tiempo_agotado' if _es_tiempo_agotado(e) else 'sin_conexion') from None
         except (ValueError, UnicodeError):
             raise GeminiError('error', 'Google respondió algo que no se pudo leer.') from None
     raise GeminiError('modelo_no_disponible')
@@ -164,6 +188,9 @@ def diagnostico(probar=False, llamar=None):
         estado.update(ok=False, tipo=e.tipo, mensaje=str(e), detalleGoogle=getattr(e, 'detalle', None))
         return estado
     texto = ' '.join(p.get('text', '') for c in r.get('candidates', []) for p in c.get('content', {}).get('parts', []) if isinstance(p, dict)).strip()
+    if not texto:
+        estado.update(ok=False, tipo='sin_respuesta', mensaje=MENSAJES['sin_respuesta'], modeloUsado=r.get('modeloUsado') or modelo)
+        return estado
     estado.update(ok=True, modeloUsado=r.get('modeloUsado') or modelo, respuesta=texto[:120],
                   mensaje='La IA respondió correctamente.' if (r.get('modeloUsado') or modelo) == modelo else
                   f'La IA respondió con el modelo de respaldo {r.get("modeloUsado")}: el configurado ({modelo}) ya no existe en Google. Conviene cambiar GEMINI_MODEL.')

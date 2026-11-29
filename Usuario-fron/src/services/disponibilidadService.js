@@ -1,4 +1,6 @@
 import { API_URL } from '../config.js'
+import { leerJson } from './leerJson.js'
+import { mensajeHttp } from './errores.js'
 
 async function peticion(ruta, token, { method = 'GET', body, signal } = {}) {
   if (!token) throw new Error('Inicia sesión para gestionar tu horario.')
@@ -18,9 +20,9 @@ async function peticion(ruta, token, { method = 'GET', body, signal } = {}) {
     if (response.status === 413) throw new Error('La imagen supera el límite de 5 MB.')
     if (response.status === 503) throw new Error('La lectura con IA no está disponible. Configura GEMINI_API_KEY en el backend.')
     if (response.status === 404) throw new Error('Actualiza el backend para utilizar Mi disponibilidad.')
-    throw new Error(`No se pudo completar la operación (HTTP ${response.status}).`)
+    throw new Error(mensajeHttp('No se pudo completar la operación', response.status))
   }
-  return response.json()
+  return leerJson(response, { obligatorio: true })
 }
 export const obtenerDisponibilidad = (token, signal) => peticion('/api/disponibilidad', token, { signal })
 export function interpretarHorario(token, imagen, signal) {

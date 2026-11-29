@@ -23,3 +23,18 @@ export function cuerpoHoja(pruebas, puntajes, version) {
 export const totalFila = (fila, pruebas) => pruebas.reduce((s, x) => s + (Number(fila?.[x.id]) || 0), 0)
 
 export const etiquetaCategoria = (c) => ({ varones: 'Varones', damas: 'Damas', mixto: 'Mixto' })[c] ?? ''
+
+/** Modo «solo puntaje total»: una sola columna donde el administrador escribe el total final de cada participante. */
+export const PRUEBA_TOTAL = { id: 'total', nombre: 'Puntaje total' }
+
+export const esSoloTotal = (pruebas) => pruebas.length === 1 && pruebas[0].id === PRUEBA_TOTAL.id
+
+/** Pasa la hoja a «solo total» sin perder lo escrito: el total de cada fila es la suma de sus pruebas. */
+export function aSoloTotal(pruebas, puntajes) {
+  const nuevos = {}
+  for (const [pid, fila] of Object.entries(puntajes)) {
+    const hayAlgo = pruebas.some((x) => fila?.[x.id] !== '' && fila?.[x.id] != null)
+    nuevos[pid] = { [PRUEBA_TOTAL.id]: hayAlgo ? String(totalFila(fila, pruebas)) : '' }
+  }
+  return { pruebas: [PRUEBA_TOTAL], puntajes: nuevos }
+}

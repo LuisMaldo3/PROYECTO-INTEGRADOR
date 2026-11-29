@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { leerSesion } from '../services/authService'
 import { guardarDisponibilidad, interpretarHorario, obtenerDisponibilidad, obtenerSugerenciasHuecos, revisarBloques } from '../services/disponibilidadService'
 import Icono from './Iconos'
+import { nombreDia } from '../services/presentacion'
 
 const dias = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
 const bloqueNuevo = () => ({ dia: 1, inicio: '08:00', fin: '09:00', nombre: 'Clase / ocupación' })
@@ -131,9 +132,9 @@ export default function HorarioLibre() {
           {!sugerencias.actividades?.length && <p>No hay nuevas actividades compatibles por ahora.</p>}
           <div className="horario-libre__grid">{(sugerencias.actividades || []).map((a) => <article className="horario-libre__sugerencia" key={a.id}>
             <div className="horario-libre__sugerencia-icon"><Icono nombre="destellos" tamano={22} /></div>
-            <div><strong>{a.nombre || a.nombreActividad}</strong><small>{a.fecha} · {a.horaInicio} – {a.horaFin}</small>
+            <div><strong>{a.nombre || a.nombreActividad}</strong><small>{nombreDia(a.fecha)} · {a.horaInicio} – {a.horaFin}</small>
               {cabeEnHorario(a) && <strong className="horario-libre__compatible">Cabe en tu horario</strong>}
-              <span>Hueco libre: {a.huecoInicio} – {a.huecoFin}</span><p>{a.motivo || 'Se ajusta a tus preferencias y disponibilidad.'}</p><a className="vynk-up-card__action" href={`#/actividad?id=${encodeURIComponent(a.id)}`}>Ver detalles</a></div>
+              {a.huecoInicio && a.huecoFin && <span>Libre de {a.huecoInicio} a {a.huecoFin}</span>}<p>{a.motivo || 'Se ajusta a tus preferencias y disponibilidad.'}</p><a className="vynk-up-card__action" href={`#/actividad?id=${encodeURIComponent(a.id)}`}>Ver detalles</a></div>
           </article>)}</div>
           
         </>}

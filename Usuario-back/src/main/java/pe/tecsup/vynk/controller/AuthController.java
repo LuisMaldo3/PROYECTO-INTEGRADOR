@@ -16,25 +16,42 @@ import pe.tecsup.vynk.dto.LoginResponse;
 import pe.tecsup.vynk.dto.PasswordRequest;
 import pe.tecsup.vynk.dto.UsuarioDto;
 import pe.tecsup.vynk.service.AuthService;
+import pe.tecsup.vynk.service.PreferenciasUsuarioService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 @RestController
 @RequestMapping("/auth")
 public class AuthController {
 
-    private final AuthService auth;
+    private static final Logger log = LoggerFactory.getLogger(AuthController.class);
 
-    public AuthController(AuthService auth) {
+    private final AuthService auth;
+    private final PreferenciasUsuarioService preferencias;
+
+    public AuthController(AuthService auth, PreferenciasUsuarioService preferencias) {
         this.auth = auth;
+        this.preferencias = preferencias;
     }
 
     @PostMapping("/login")
     public LoginResponse login(@Valid @RequestBody LoginRequest request) {
-        return auth.login(request.idToken());
+        return conPreferencias(auth.login(request.idToken()));
     }
 
     @PostMapping("/login-password")
     public LoginResponse loginPassword(@Valid @RequestBody LoginPasswordRequest request) {
-        return auth.loginConPassword(request.correo(), request.password());
+        return conPreferencias(auth.loginConPassword(request.correo(), request.password()));
+    }
+
+    /** US-84 T02: si las preferencias no se pueden leer, se entra igual (la app usa su copia local). */
+    LoginResponse conPreferencias(LoginResponse respuesta) {
+        try {
+            return respuesta.conPreferencias(preferencias.paraUsuario(respuesta.usuario().id()));
+        } catch (RuntimeException e) {
+            log.warn("No se pudieron leer las preferencias al iniciar sesión: {}", e.getMessage());
+            return respuesta;
+        }
     }
 
     /** «Quién soy»: devuelve el usuario del token con su rol actual. Requiere Authorization: Bearer ... */

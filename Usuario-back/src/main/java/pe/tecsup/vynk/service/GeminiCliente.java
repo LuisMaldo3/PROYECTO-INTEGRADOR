@@ -19,6 +19,13 @@ public final class GeminiCliente {
     private GeminiCliente() {}
 
     static final List<String> RESPALDO = List.of("gemini-3.8-flash", "gemini-2.5-flash");
+    /**
+     * Cuánto esperar a Google. Los modelos actuales (Gemini 2.5 y 3.x) «piensan» antes de responder y suelen tardar
+     * más de 12-18 s: con esperas cortas la consulta se cortaba y se mostraba como «sin conexión».
+     */
+    public static final Duration ESPERA = Duration.ofSeconds(40);
+    /** El pensamiento del modelo cuenta dentro de maxOutputTokens: con menos, la respuesta llega vacía o cortada. */
+    public static final int TOKENS_MINIMOS = 4096;
     /** Dirección base; solo se cambia en las pruebas. */
     static String base = "https://generativelanguage.googleapis.com/v1beta/models/";
 

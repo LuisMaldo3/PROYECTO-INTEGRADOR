@@ -84,3 +84,40 @@ export function equipo(torneo, id) {
   const d = departamentoPorId(id)
   return d ? { id, nombre: d.nombre, area: d.area, departamento: id } : { id, nombre: id, area: '', departamento: null }
 }
+
+/** Porcentaje de enfrentamientos jugados (0 a 100) para la barra de avance. */
+export const porcentajeAvance = ({ jugados, total }) => (total > 0 ? Math.round((jugados * 100) / total) : 0)
+
+/**
+ * Llaves estilo mundial (igual que el panel de administración): las rondas previas se parten en dos mitades
+ * enfrentadas y al centro quedan la final y el partido por el tercer puesto.
+ */
+export function dividirLlaves(partidos = []) {
+  const rondas = agruparRondas(partidos)
+  if (!rondas.length) return { izquierda: [], derecha: [], final: null, tercero: null, nombreFinal: 'Final' }
+  const ultima = rondas[rondas.length - 1]
+  const final = ultima.partidos.find((p) => !p.tercerPuesto) ?? null
+  const tercero = ultima.partidos.find((p) => p.tercerPuesto) ?? null
+  const previas = rondas.slice(0, -1)
+  const izquierda = previas.map((r) => ({ ...r, partidos: r.partidos.slice(0, Math.ceil(r.partidos.length / 2)) }))
+  const derecha = previas.map((r) => ({ ...r, partidos: r.partidos.slice(Math.ceil(r.partidos.length / 2)) })).filter((r) => r.partidos.length)
+  return { izquierda, derecha, final, tercero, nombreFinal: ultima.nombre || 'Final' }
+}
+
+/** Podio: [campeón, subcampeón, tercero] como identificadores. El tercero es quien ganó el partido por el 3.er puesto. */
+export function podio(torneo) {
+  const tercero = (torneo?.partidos ?? []).find((p) => p.tercerPuesto && p.estado === 'finalizado' && p.ganador)?.ganador ?? null
+  return [torneo?.campeon ?? null, torneo?.subcampeon ?? null, tercero]
+}
+
+const DIAS_CORTOS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb']
+const MESES_CORTOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
+
+/** «2026-11-26» → «Jue 26 nov» (cabe en una llave). Vacío si la fecha no es válida. */
+export function fechaCorta(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso ?? '')
+  if (!m) return ''
+  const fecha = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])))
+  if (fecha.getUTCDate() !== Number(m[3])) return ''
+  return `${DIAS_CORTOS[fecha.getUTCDay()]} ${fecha.getUTCDate()} ${MESES_CORTOS[fecha.getUTCMonth()]}`
+}

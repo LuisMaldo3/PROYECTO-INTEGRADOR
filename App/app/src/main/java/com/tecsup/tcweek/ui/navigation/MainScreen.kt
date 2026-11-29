@@ -1,13 +1,19 @@
 
 package com.tecsup.tcweek.ui.navigation
 
+import com.tecsup.tcweek.data.remote.AvisosApi
+import com.tecsup.tcweek.data.remote.AgendaApi
+import com.tecsup.tcweek.recordatorios.AvisosLocales
+import com.tecsup.tcweek.recordatorios.RecordatoriosLocales
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.material3.IconButton
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
+import androidx.lifecycle.repeatOnLifecycle
 import com.tecsup.tcweek.ui.profile.cerrarSesionCompleta
 import com.tecsup.tcweek.ui.agenda.AgendaInteligenteScreen
 import com.tecsup.tcweek.ui.agenda.AgendaScreen
@@ -42,6 +48,12 @@ import androidx.compose.ui.semantics.semantics
 import com.tecsup.tcweek.ui.components.presionable
 import com.tecsup.tcweek.ui.components.sombraSuave
 import com.tecsup.tcweek.ui.theme.VynkBackground
+import com.tecsup.tcweek.ui.theme.VynkBrand
+import com.tecsup.tcweek.ui.theme.VynkSurface
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
@@ -99,6 +111,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -110,8 +123,7 @@ import com.tecsup.tcweek.data.remote.InteresesApi
 import com.tecsup.tcweek.recordatorios.RegistroDispositivo
 import kotlinx.coroutines.CancellationException
 
-private val AzulVynk = VynkBlue
-private val GrisTexto = VynkMuted
+private val AzulVynk get() = VynkBlue
 
 private const val RUTA_RECOMENDACIONES = "recomendaciones"
 private const val RUTA_CLASIFICACION = "clasificacion"
@@ -175,6 +187,26 @@ fun MainScreen(onLogout: () -> Unit) {
     LaunchedEffect(user.llave) {
         RegistroDispositivo(context).sincronizar()
     }
+    // Recordatorios locales: el teléfono programa sus propios avisos con la agenda y revisa avisos nuevos del campus.
+    LaunchedEffect(user.llave) {
+        RecordatoriosLocales.programarRevisionPeriodica(context)
+        try { RecordatoriosLocales.sincronizarAgenda(context, AgendaApi.cargar(user.llave)) }
+        catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { RecordatoriosLocales.reprogramar(context) }
+        try { AvisosLocales.notificarNuevos(context, AvisosApi.recientes(user.llave)) }
+        catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { }
+    }
+    // Mientras la app está en pantalla, los avisos nuevos del campus se revisan cada 10 s: llegan al momento aunque el
+    // servidor todavía no tenga Firebase. Con Firebase llegan por push y, si ya llegaron, no se repiten (mismo id).
+    val ciclo = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    LaunchedEffect(user.llave, ciclo) {
+        ciclo.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
+            while (true) {
+                kotlinx.coroutines.delay(10_000)
+                try { AvisosLocales.notificarNuevos(context, AvisosApi.recientes(user.llave)) }
+                catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { }
+            }
+        }
+    }
     // Actividad del aviso que el estudiante tocó: se abre cuando ya pasó la pantalla de intereses.
     val aperturaAviso by AvisoPendiente.apertura.collectAsState()
 
@@ -188,17 +220,11 @@ fun MainScreen(onLogout: () -> Unit) {
     val grupos = remember { gruposMenuLateral(RUTA_RECOMENDACIONES, RUTA_PROGRAMACION, RUTA_CLASIFICACION, RUTA_HORAS_LIBRES) }
     val irDesdeLateral: (String) -> Unit = { ruta ->
         alcance.launch { estadoLateral.close() }
-        if (ruta != rutaActual) {
-            val principal = DESTINOS_BARRA.any { it.ruta == ruta } || ruta == Destino.PERFIL.ruta
-            navMenu.navigate(ruta) {
-                if (principal) {
-                    popUpTo(Destino.INICIO.ruta) { saveState = true }
-                    restoreState = true
-                }
-                launchSingleTop = true
-            }
-        }
+        if (ruta != rutaActual) navMenu.irA(ruta, rutaActual)
     }
+    // «Para ti» no tiene botón propio para volver: la barra superior muestra «Atrás» en vez del menú.
+    // (Clasificación, Programación, Ubicación, etc. ya traen su propio «Volver».)
+    val enSubpantalla = !primerIngreso && rutaActual == RUTA_RECOMENDACIONES
 
     ModalNavigationDrawer(
         drawerState = estadoLateral,
@@ -226,36 +252,37 @@ fun MainScreen(onLogout: () -> Unit) {
             Column {
             TopAppBar(
                 navigationIcon = {
-                    if (!primerIngreso) IconButton(onClick = { alcance.launch { estadoLateral.open() } }) {
+                    if (enSubpantalla) IconButton(onClick = {
+                        if (!navMenu.popBackStack()) navMenu.irA(Destino.INICIO.ruta, rutaActual)
+                    }) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver", tint = Color.White)
+                    } else if (!primerIngreso) IconButton(onClick = { alcance.launch { estadoLateral.open() } }) {
                         Icon(Icons.Filled.Menu, contentDescription = "Abrir menú", tint = Color.White)
                     }
                 },
                 title = { VynkLogo(tamano = 22.sp) },
                 actions = {
-                    if (!primerIngreso) IconButton(onClick = {
-                        navMenu.navigate(RUTA_RECOMENDACIONES) { launchSingleTop = true }
+                    if (!primerIngreso && rutaActual != RUTA_RECOMENDACIONES) IconButton(onClick = {
+                        navMenu.irA(RUTA_RECOMENDACIONES, rutaActual)
                     }) {
                         Icon(Icons.Filled.AutoAwesome, contentDescription = "Para ti", tint = VynkSky)
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = VynkNavy)
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = VynkBrand,
+                    titleContentColor = Color.White,
+                    navigationIconContentColor = Color.White,
+                    actionIconContentColor = Color.White
+                )
             )
-            FranjaAreas(alto = 3)
+            FranjaAreas(alto = 2)
             }
         },
         bottomBar = {
             if (!primerIngreso) BarraInferior(
                 destinos = DESTINOS_BARRA,
                 rutaActual = rutaActual,
-                onIr = { destino ->
-                    navMenu.navigate(destino.ruta) {
-                        popUpTo(Destino.INICIO.ruta) {
-                            saveState = true
-                        }
-                        launchSingleTop = true
-                        restoreState = true
-                    }
-                }
+                onIr = { destino -> navMenu.irA(destino.ruta, rutaActual) }
             )
         }
     ) { relleno ->
@@ -264,16 +291,21 @@ fun MainScreen(onLogout: () -> Unit) {
                 CircularProgressIndicator(color = AzulVynk)
             }
         } else NavHost(
+            enterTransition = { fadeIn(tween(220)) + slideInHorizontally(tween(260)) { it / 14 } },
+            exitTransition = { fadeOut(tween(160)) },
+            popEnterTransition = { fadeIn(tween(220)) },
+            popExitTransition = { fadeOut(tween(160)) + slideOutHorizontally(tween(220)) { it / 14 } },
             navController = navMenu,
             startDestination = if (primerIngreso) RUTA_INTERESES else Destino.INICIO.ruta,
             modifier = Modifier.padding(relleno)
         ) {
             composable(Destino.INICIO.ruta) {
                 InicioScreen(
-                    onCatalogo = { navMenu.navigate(Destino.CATALOGO.ruta) { launchSingleTop = true } },
+                    // Las pestañas se abren como desde la barra inferior (así la barra marca la correcta).
+                    onCatalogo = { navMenu.irA(Destino.CATALOGO.ruta, rutaActual) },
                     onRecomendaciones = { navMenu.navigate(RUTA_RECOMENDACIONES) { launchSingleTop = true } },
-                    onAgenda = { navMenu.navigate(Destino.AGENDA.ruta) { launchSingleTop = true } },
-                    onAsistente = { navMenu.navigate(Destino.ASISTENTE.ruta) { launchSingleTop = true } },
+                    onAgenda = { navMenu.irA(Destino.AGENDA.ruta, rutaActual) },
+                    onAsistente = { navMenu.irA(Destino.ASISTENTE.ruta, rutaActual) },
                     onResultados = { navMenu.navigate(RUTA_CLASIFICACION) { launchSingleTop = true } },
                     onProgramacion = { navMenu.navigate(RUTA_PROGRAMACION) { launchSingleTop = true } },
                     onVerUbicacion = { navMenu.navigate("ubicacion/$it") }
@@ -379,6 +411,39 @@ fun MainScreen(onLogout: () -> Unit) {
     }
 }
 
+/** A qué pestaña pertenece una pantalla (para marcarla en la barra y para volver a su pantalla principal). */
+private fun seccionDe(ruta: String?): Destino? = when (ruta) {
+    null -> null
+    RUTA_INTERESES -> Destino.PERFIL
+    RUTA_AGENDA_SUGERIDA, RUTA_HORAS_LIBRES -> Destino.AGENDA
+    RUTA_PROGRAMACION, RUTA_UBICACION -> Destino.CATALOGO
+    else -> Destino.entries.firstOrNull { it.ruta == ruta }
+}
+
+/**
+ * Navegación de la barra inferior, el menú lateral y el ícono «Para ti».
+ *
+ * - Inicio es la base de la pila: volver a él quita todo lo que hay encima. Antes se navegaba con restoreState y
+ *   Navigation restauraba justo la pantalla de la que se quería salir (desde «Para ti» no se podía volver a Inicio).
+ * - Tocar la pestaña en la que ya estás (Agenda desde «Agenda sugerida») vuelve a su pantalla principal.
+ * - Las demás pestañas guardan y recuperan su estado, como en cualquier app con barra inferior.
+ * - Las pantallas sueltas (Para ti, Clasificación, …) se abren encima de Inicio, no encima de otra pestaña, para que
+ *   no queden «pegadas» a esa pestaña al volver a ella.
+ */
+private fun NavHostController.irA(ruta: String, rutaActual: String?) {
+    if (ruta == Destino.INICIO.ruta) {
+        if (!popBackStack(Destino.INICIO.ruta, inclusive = false)) navigate(ruta) { launchSingleTop = true }
+        return
+    }
+    val pestana = DESTINOS_BARRA.any { it.ruta == ruta } || ruta == Destino.PERFIL.ruta
+    if (pestana && seccionDe(rutaActual)?.ruta == ruta && rutaActual != ruta && popBackStack(ruta, inclusive = false)) return
+    navigate(ruta) {
+        popUpTo(Destino.INICIO.ruta) { saveState = true }
+        launchSingleTop = true
+        restoreState = pestana
+    }
+}
+
 /**
  * Barra inferior: los cinco destinos siempre con su nombre; el activo lleva el ícono relleno y un indicador azul
  * tenue. Una línea fina la separa del contenido.
@@ -389,21 +454,21 @@ private fun BarraInferior(
     rutaActual: String?,
     onIr: (Destino) -> Unit
 ) {
-    Column(Modifier.fillMaxWidth().background(Color.White)) {
+    Column(Modifier.fillMaxWidth().background(VynkSurface)) {
         HorizontalDivider(color = VynkLine)
-        NavigationBar(containerColor = Color.White, tonalElevation = 0.dp) {
+        NavigationBar(containerColor = VynkSurface, tonalElevation = 0.dp) {
             destinos.forEach { destino ->
-                val activo = rutaActual == destino.ruta ||
-                    (destino == Destino.PERFIL && rutaActual == RUTA_INTERESES) ||
-                    (destino == Destino.AGENDA && (rutaActual == RUTA_AGENDA_SUGERIDA || rutaActual == RUTA_HORAS_LIBRES)) ||
-                    (destino == Destino.CATALOGO && (rutaActual == RUTA_PROGRAMACION || rutaActual == RUTA_UBICACION))
+                val activo = seccionDe(rutaActual) == destino
                 NavigationBarItem(
                     selected = activo,
                     onClick = { onIr(destino) },
                     icon = { Icon(destino.icono(activo), contentDescription = null, modifier = Modifier.size(24.dp)) },
-                    label = { Text(destino.titulo, style = MaterialTheme.typography.labelMedium, maxLines = 1) },
+                    label = {
+                        Text(destino.titulo, style = MaterialTheme.typography.labelMedium, maxLines = 1,
+                            fontWeight = if (activo) FontWeight.Bold else FontWeight.Medium)
+                    },
                     colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = VynkNavy,
+                        selectedIconColor = VynkBlue,
                         selectedTextColor = VynkNavy,
                         indicatorColor = VynkBlueSoft,
                         unselectedIconColor = VynkSubtle,

@@ -31,9 +31,17 @@ class AreaUsuarioTests(SimpleTestCase):
         self.assertEqual(respuesta.status_code, 200)
         self.assertTrue(json.loads(respuesta.content)['areaVerificada'])
         usuarios.return_value.update_one.assert_called_once()
-        inscripciones.return_value.update_many.assert_called_once_with(
-            {'estudianteId': 'abc', 'estado': 'inscrita'},
-            {'$set': {'areaTecsup': 'Tecnología Digital', 'areaVerificada': True}})
+        llamadas = inscripciones.return_value.update_many.call_args_list
+        self.assertEqual(len(llamadas), 2)
+        self.assertEqual(llamadas[0].args, (
+            {'estudianteId': 'abc', 'estado': 'inscrita', 'rolEquipo': {'$ne': 'departamento'}},
+            {'$set': {'areaTecsup': 'Tecnología Digital', 'areaVerificada': True}}))
+        # En las competencias por departamentos, también pasa al equipo de su nuevo departamento.
+        self.assertEqual(llamadas[1].args, (
+            {'estudianteId': 'abc', 'estado': 'inscrita', 'rolEquipo': 'departamento'},
+            {'$set': {'areaTecsup': 'Tecnología Digital', 'areaVerificada': True,
+                      'equipoId': 'td', 'nombreEquipo': 'TD'}}))
+        self.assertFalse(usuarios.return_value.update_one.call_args.args[1]['$set']['areaDeclarada'])
 
     def test_area_desconocida_rechazada_sin_escribir(self):
         solicitud = RequestFactory().patch(

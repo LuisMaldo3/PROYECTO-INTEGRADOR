@@ -1,4 +1,5 @@
 import { AUTH_URL } from '../config.js'
+import { mensajeHttp } from './errores.js'
 
 function urlPortada(portada) {
   if (!portada?.url) return ''
@@ -18,7 +19,7 @@ async function obtener(ruta, token, opciones = {}) {
   }
   const datos = await respuesta.json().catch(() => null)
   if (!respuesta.ok) {
-    throw new Error(datos?.detail || datos?.mensaje || `La solicitud de portada falló (HTTP ${respuesta.status}). Revisa Gemini o tu conexión.`)
+    throw new Error(datos?.detail || datos?.mensaje || mensajeHttp('No se pudo generar la portada', respuesta.status))
   }
   return datos
 }

@@ -34,11 +34,8 @@ public class GeminiRecomendacionesService {
             String payload = json.writeValueAsString(Map.of("contents", List.of(Map.of("parts", List.of(Map.of("text", prompt)))),
                 "generationConfig", Map.of("responseMimeType", "application/json", "temperature", 0.25)));
             String modeloSeguro = modelo.matches("[A-Za-z0-9._-]+") ? modelo : "gemini-2.5-flash";
-            HttpRequest req = HttpRequest.newBuilder(URI.create("https://generativelanguage.googleapis.com/v1beta/models/"+modeloSeguro+":generateContent"))
-                .timeout(Duration.ofSeconds(18)).header("Content-Type","application/json").header("x-goog-api-key", clave)
-                .POST(HttpRequest.BodyPublishers.ofString(payload)).build();
-            HttpResponse<String> resp = http.send(req, HttpResponse.BodyHandlers.ofString());
-            if (resp.statusCode()/100 != 2) return new Resultado(List.of(), "ia_no_disponible", "Gemini no respondió correctamente (HTTP " + resp.statusCode() + ").");
+            HttpResponse<String> resp = GeminiCliente.enviar(http, modeloSeguro, clave, payload, GeminiCliente.ESPERA);
+            if (resp.statusCode()/100 != 2) return new Resultado(List.of(), "ia_no_disponible", GeminiCliente.mensaje(resp.statusCode(), resp.body()));
             String respuesta = json.readTree(resp.body()).path("candidates").path(0).path("content").path("parts").path(0).path("text").asText("");
             JsonNode lista = json.readTree(respuesta).path("recomendaciones");
             Set<String> validos = new HashSet<>(); for(var a:candidatas) validos.add(String.valueOf(a.get("id")));
@@ -50,6 +47,7 @@ public class GeminiRecomendacionesService {
             if(decisiones.isEmpty()) return new Resultado(List.of(), "ia_no_disponible", "Gemini no devolvió recomendaciones válidas.");
             return new Resultado(decisiones, "ia", "Recomendaciones ordenadas y explicadas por Gemini.");
         } catch (InterruptedException ex) { Thread.currentThread().interrupt(); return new Resultado(List.of(),"ia_no_disponible","La consulta a Gemini fue interrumpida."); }
+          catch (java.net.http.HttpTimeoutException ex) { return new Resultado(List.of(),"ia_no_disponible","Gemini tardó demasiado en responder. Vuelve a intentarlo en un momento."); }
           catch (Exception ex) { return new Resultado(List.of(),"ia_no_disponible","No fue posible obtener recomendaciones de Gemini."); }
     }
 }

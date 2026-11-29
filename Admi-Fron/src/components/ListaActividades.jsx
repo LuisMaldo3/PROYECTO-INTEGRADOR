@@ -46,7 +46,7 @@ export default function ListaActividades({
       <header className="pagina__cabecera">
         <div>
           <h1>Actividades</h1>
-          <p>Crea, edita y cancela actividades. Revisa los resultados de las competencias.</p>
+          <p>Programa, edita y cancela las actividades del evento.</p>
         </div>
         <div className="pagina__acciones">
           <button type="button" className="boton boton--claro" onClick={onActualizar}>

@@ -1,5 +1,7 @@
 package com.tecsup.tcweek.ui.catalog
 
+import com.tecsup.tcweek.data.remote.mensajeAmigable
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -65,6 +67,8 @@ import com.tecsup.tcweek.ui.theme.VynkWarn
 import com.tecsup.tcweek.ui.theme.VynkWarnSoft
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import com.tecsup.tcweek.ui.theme.VynkBlueSoft
+import com.tecsup.tcweek.ui.theme.VynkSobreTinta
 
 /** Lo necesario para confirmar una inscripción rápida desde una recomendación o una sugerida (US-76-T06). */
 data class ObjetivoInscripcion(val id: String, val nombre: String, val cuando: String, val lugar: String)
@@ -106,7 +110,7 @@ fun DialogoInscripcionRapida(objetivo: ObjetivoInscripcion, token: String, onCer
                         } catch (e: CancellationException) {
                             throw e
                         } catch (e: Exception) {
-                            error = e.message ?: "No se pudo completar la inscripción."
+                            error = mensajeAmigable(e, "No se pudo completar la inscripción.")
                         } finally {
                             enviando = false
                         }
@@ -115,7 +119,7 @@ fun DialogoInscripcionRapida(objetivo: ObjetivoInscripcion, token: String, onCer
                 colors = ButtonDefaults.buttonColors(containerColor = VynkBlue),
                 shape = RoundedCornerShape(12.dp)
             ) {
-                if (enviando) CircularProgressIndicator(Modifier.size(16.dp), color = Color.White, strokeWidth = 2.dp)
+                if (enviando) CircularProgressIndicator(Modifier.size(16.dp), color = VynkSobreTinta, strokeWidth = 2.dp)
                 else Text("Inscribirme", fontWeight = FontWeight.Bold)
             }
         },
@@ -141,7 +145,7 @@ fun TiraMensaje(texto: String?, tipo: TipoMensaje, modifier: Modifier = Modifier
             TipoMensaje.OK -> Triple(VynkOkSoft, VynkOk, Icons.Filled.CheckCircle)
             TipoMensaje.ERROR -> Triple(VynkErrorSoft, VynkError, Icons.Filled.Info)
             TipoMensaje.SIN_CONEXION -> Triple(VynkWarnSoft, VynkWarn, Icons.Filled.CloudOff)
-            TipoMensaje.INFO -> Triple(Color(0xFFE8F0FD), VynkBlue, Icons.Filled.Info)
+            TipoMensaje.INFO -> Triple(VynkBlueSoft, VynkBlue, Icons.Filled.Info)
         }
         Surface(color = fondo, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
             Row(Modifier.padding(start = 14.dp, top = 6.dp, bottom = 6.dp, end = 4.dp),

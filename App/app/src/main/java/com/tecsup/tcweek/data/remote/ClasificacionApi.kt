@@ -23,7 +23,7 @@ object ClasificacionApi {
             conexion.setRequestProperty("Authorization", "Bearer $token")
             conexion.setRequestProperty("Accept", "application/json")
             if (conexion.responseCode !in 200..299) throw IllegalStateException(
-                "No se pudo consultar la clasificación (HTTP ${conexion.responseCode}).")
+                mensajeHttp("No se pudo consultar la clasificación", conexion.responseCode))
             val json = JSONObject(conexion.inputStream.bufferedReader().use { it.readText() })
             val lista = json.optJSONArray("areas")
             val resultado = (0 until (lista?.length() ?: 0)).map { i ->

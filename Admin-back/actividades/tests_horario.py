@@ -2,6 +2,7 @@
 import json
 from unittest import mock
 
+from bson import ObjectId
 from django.test import RequestFactory, SimpleTestCase, override_settings
 
 from usuarios import tests as base

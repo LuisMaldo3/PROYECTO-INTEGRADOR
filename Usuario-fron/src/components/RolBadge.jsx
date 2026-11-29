@@ -1,7 +1,8 @@
-import { ETIQUETAS_ROL, normalizarRol } from '../services/permisos'
+import { normalizarRol, rolDestacado } from '../services/permisos'
 
-/** Etiqueta con el rol (el color cambia según el rol). */
+/** Etiqueta del rol, solo para Organizador y Administrador (a un estudiante no se le muestra). */
 export function RolBadge({ rol }) {
-  const r = normalizarRol(rol)
-  return <span className={`rol-badge rol-${r}`}>{ETIQUETAS_ROL[r]}</span>
+  const etiqueta = rolDestacado(rol)
+  if (!etiqueta) return null
+  return <span className={`rol-badge rol-${normalizarRol(rol)}`}>{etiqueta}</span>
 }

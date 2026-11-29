@@ -13,7 +13,8 @@ load_dotenv(BASE_DIR / ".env")
 
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "solo-desarrollo")
 DEBUG = os.environ.get("DJANGO_DEBUG", "true").lower() == "true"
-ALLOWED_HOSTS = ["localhost", "127.0.0.1"]
+# En Render se agrega su dominio (.onrender.com). Otro dominio propio: DJANGO_ALLOWED_HOSTS=midominio.com,localhost
+ALLOWED_HOSTS = [h.strip() for h in os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1,.onrender.com").split(",") if h.strip()]
 
 INSTALLED_APPS = [
     "corsheaders",

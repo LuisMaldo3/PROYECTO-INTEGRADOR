@@ -39,7 +39,7 @@ object MiProximaApi {
             conn.setRequestProperty("Authorization", "Bearer $token")
             val codigo = conn.responseCode
             if (codigo !in 200..299) throw IllegalStateException(
-                if (codigo == 401) "Tu sesión expiró. Inicia sesión nuevamente." else "No se pudo consultar tu próxima actividad (HTTP $codigo)."
+                if (codigo == 401) "Tu sesión expiró. Inicia sesión nuevamente." else mensajeHttp("No se pudo consultar tu próxima actividad", codigo)
             )
             leerMiProxima(JSONObject(conn.inputStream.bufferedReader().use { it.readText() }))
         } finally {

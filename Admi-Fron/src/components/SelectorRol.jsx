@@ -1,10 +1,10 @@
 import { ROLES, hayCambio } from '../services/roles'
 
 /** Tarea 4 · Lista para elegir el nuevo rol. No guarda nada: avisa con onElegir(rol) y el padre pide confirmación. */
-export default function SelectorRol({ rolActual, deshabilitado = false, onElegir }) {
+export default function SelectorRol({ rolActual, deshabilitado = false, onElegir, etiquetaOculta = false }) {
   return (
     <label className="campo selector-rol">
-      Cambiar rol
+      <span className={etiquetaOculta ? 'sr-only' : undefined}>Cambiar rol</span>
       <select
         value={rolActual?.trim().toLowerCase() ?? ''}
         disabled={deshabilitado}

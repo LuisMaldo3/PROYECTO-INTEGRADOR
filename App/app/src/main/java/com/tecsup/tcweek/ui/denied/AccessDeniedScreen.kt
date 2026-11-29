@@ -33,12 +33,19 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tecsup.tcweek.R
+import com.tecsup.tcweek.ui.theme.VynkBlue
+import com.tecsup.tcweek.ui.theme.VynkBrand
+import com.tecsup.tcweek.ui.theme.VynkErrorSoft
+import com.tecsup.tcweek.ui.theme.VynkMuted
+import com.tecsup.tcweek.ui.theme.VynkSurface
+import com.tecsup.tcweek.ui.theme.VynkNavy
+import com.tecsup.tcweek.ui.theme.VynkError
 
-private val BluePrimary = Color(0xFF1557D0)
-private val DarkText = Color(0xFF0B2A5B)
-private val GrayText = Color(0xFF55657E)
-private val DeniedRed = Color(0xFFD93025)
-private val DeniedRedBg = Color(0xFFFDECEA)
+private val BluePrimary get() = VynkBlue
+private val DarkText get() = VynkNavy
+private val GrayText get() = VynkMuted
+private val DeniedRed get() = VynkError
+private val DeniedRedBg get() = VynkErrorSoft
 
 /**
  * Pantalla «Acceso denegado» (View, MVVM).
@@ -71,7 +78,7 @@ fun AccessDeniedScreen(
                 Box(
                     modifier = Modifier
                         .size(132.dp)
-                        .background(Color.White, CircleShape),
+                        .background(VynkSurface, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Box(
@@ -94,7 +101,7 @@ fun AccessDeniedScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(
-                        Color.White,
+                        VynkSurface,
                         RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
                     )
                     .navigationBarsPadding()

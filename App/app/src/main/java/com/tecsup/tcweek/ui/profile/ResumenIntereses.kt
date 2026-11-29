@@ -38,9 +38,11 @@ import androidx.compose.ui.unit.dp
 import com.tecsup.tcweek.data.repository.AuthRepository
 import com.tecsup.tcweek.data.remote.InteresesApi
 import kotlinx.coroutines.CancellationException
+import com.tecsup.tcweek.ui.theme.VynkBlue
+import com.tecsup.tcweek.ui.theme.VynkSobreTinta
 
 private val ColoresChips = listOf(
-    Color(0xFF7C3AED), Color(0xFF1557D0), Color(0xFF0891B2), Color(0xFF0F9D58),
+    Color(0xFF7C3AED), VynkBlue, Color(0xFF0891B2), Color(0xFF0F9D58),
     Color(0xFFE07B00), Color(0xFFDB2777), Color(0xFFDC2626), Color(0xFF4F46E5)
 )
 
@@ -84,7 +86,7 @@ fun ResumenIntereses(onElegir: () -> Unit) {
                 onClick = onElegir,
                 modifier = Modifier.fillMaxWidth().height(46.dp),
                 shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = VynkNavy, contentColor = Color.White)
+                colors = ButtonDefaults.buttonColors(containerColor = VynkNavy, contentColor = VynkSobreTinta)
             ) {
                 Icon(Icons.Filled.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))

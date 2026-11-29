@@ -242,7 +242,7 @@ public class AsistenteHorariosService {
         String payload = json.writeValueAsString(Map.of("contents", List.of(Map.of("parts", List.of(Map.of("text", prompt)))),
                 "generationConfig", Map.of("responseMimeType", "application/json", "temperature", 0.1)));
         String nombreModelo = modelo.matches("[A-Za-z0-9._-]+") ? modelo : "gemini-2.5-flash";
-        HttpResponse<String> response = GeminiCliente.enviar(http, nombreModelo, clave, payload, Duration.ofSeconds(12));
+        HttpResponse<String> response = GeminiCliente.enviar(http, nombreModelo, clave, payload, GeminiCliente.ESPERA);
         if (response.statusCode() < 200 || response.statusCode() >= 300) {
             LOG.warn("IA del asistente sin respuesta: {}", GeminiCliente.mensaje(response.statusCode(), response.body()));
             return List.of();

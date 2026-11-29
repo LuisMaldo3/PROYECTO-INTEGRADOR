@@ -41,7 +41,7 @@ export const PANTALLAS = [
   { ruta: 'perfil', titulo: 'Mi perfil', descripcion: 'Tus datos institucionales y tu sesión.', tituloMenu: 'Perfil', roles: ROLES_VALIDOS },
   // US-46 / US-51 / US-50: solo el rol organizador puede abrir estas rutas.
   { ruta: 'organizador-actividades', titulo: 'Mis actividades asignadas', descripcion: 'Gestiona tus actividades como organizador.', tituloMenu: 'Mis actividades', roles: [ROLES.ORGANIZADOR] },
-  { ruta: 'organizador-competencias', titulo: 'Mis competencias', descripcion: 'Arma torneos, registra marcadores y llena hojas de puntajes de tus competencias.', tituloMenu: 'Mis competencias', roles: [ROLES.ORGANIZADOR] },
+  { ruta: 'organizador-competencias', titulo: 'Mis competencias', descripcion: 'Torneos, marcadores y hojas de puntajes.', tituloMenu: 'Mis competencias', roles: [ROLES.ORGANIZADOR] },
   { ruta: 'organizador-detalle', titulo: 'Detalle de actividad', descripcion: 'Información de tu actividad asignada.', tituloMenu: 'Detalle', roles: [ROLES.ORGANIZADOR], enMenu: false, menuActivo: 'organizador-actividades' },
   { ruta: 'organizador-resultados', titulo: 'Registrar resultados', descripcion: 'Envía posiciones de tus competencias para su validación.', tituloMenu: 'Resultados', roles: [ROLES.ORGANIZADOR], enMenu: false, menuActivo: 'organizador-actividades' },
   { ruta: 'organizador-inscritos', titulo: 'Estudiantes inscritos', descripcion: 'Participantes de una actividad asignada.', tituloMenu: 'Inscritos', roles: [ROLES.ORGANIZADOR], enMenu: false, menuActivo: 'organizador-actividades' },
@@ -92,4 +92,13 @@ export function resolverRuta(hash, rol, lista = PANTALLAS) {
   const pantalla = pantallaDe(ruta, lista)
   if (!pantalla) return { ruta, pantalla: null, estado: 'inexistente' }
   return { ruta, pantalla, estado: puedeVer(rol, ruta, lista) ? 'permitida' : 'bloqueada' }
+}
+
+/**
+ * Rol que se muestra en pantalla: solo Organizador y Administrador. A un estudiante no se le pone etiqueta
+ * (es la cuenta normal); así solo destacan las cuentas con permisos especiales.
+ */
+export function rolDestacado(rol) {
+  const r = normalizarRol(rol)
+  return r === 'organizador' || r === 'administrador' ? ETIQUETAS_ROL[r] : null
 }

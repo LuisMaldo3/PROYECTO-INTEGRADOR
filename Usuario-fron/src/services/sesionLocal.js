@@ -10,18 +10,21 @@
 
 export const PREFIJO_SESION = 'vynk.'
 
+/** Preferencias de la computadora (no de la persona): se conservan al cerrar sesión. */
+export const CLAVES_QUE_SE_CONSERVAN = ['vynk.tema']
+
 /**
  * Borra de cada almacén (localStorage, sessionStorage...) las claves que empiezan con el prefijo.
  * @returns {number} cuántas claves se borraron
  */
-export function borrarDatosDeSesion(almacenes, prefijo = PREFIJO_SESION) {
+export function borrarDatosDeSesion(almacenes, prefijo = PREFIJO_SESION, conservar = CLAVES_QUE_SE_CONSERVAN) {
   let borradas = 0
   for (const almacen of almacenes.filter(Boolean)) {
     try {
       const claves = []
       for (let i = 0; i < almacen.length; i++) {
         const clave = almacen.key(i)
-        if (clave?.startsWith(prefijo)) claves.push(clave)
+        if (clave?.startsWith(prefijo) && !conservar.includes(clave)) claves.push(clave)
       }
       for (const clave of claves) {
         almacen.removeItem(clave)

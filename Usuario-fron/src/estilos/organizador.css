@@ -18,7 +18,7 @@
 .org-indicadores, .org-asistencia-resumen { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
 .org-indicadores div, .org-asistencia-resumen div { display: grid; gap: 2px; padding: 16px 18px; background: var(--superficie); border: 1px solid var(--linea); border-radius: var(--r-m); }
 .org-indicadores span, .org-asistencia-resumen span { font-size: .8rem; color: var(--texto-2); font-weight: 600; }
-.org-indicadores strong, .org-asistencia-resumen strong { font-family: var(--fuente-titulo); font-size: 1.8rem; color: var(--tinta); line-height: 1.15; }
+.org-indicadores strong, .org-asistencia-resumen strong { font-family: var(--fuente-titulo); font-size: 1.8rem; color: var(--titulo); line-height: 1.15; }
 .org-indicadores small { font-size: .76rem; color: var(--texto-3); }
 
 .org-seccion-titulo { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
@@ -51,7 +51,7 @@
 
 .org-vacio { display: grid; justify-items: center; gap: 6px; text-align: center; padding: 36px 20px; }
 .org-vacio__icono { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--azul-suave); color: var(--azul); font-size: 1.3rem; }
-.org-vacio h3 { font-size: 1.02rem; color: var(--tinta); }
+.org-vacio h3 { font-size: 1.02rem; color: var(--titulo); }
 .org-vacio p { max-width: 50ch; }
 
 /* Detalle */
@@ -63,19 +63,19 @@
 .org-detalle__datos { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0; background: var(--superficie); border: 1px solid var(--linea); border-radius: var(--r-m); overflow: hidden; }
 .org-detalle__datos div { display: grid; gap: 2px; padding: 12px 14px; box-shadow: 0 0 0 .5px var(--linea); }
 .org-detalle__datos span { font-size: .76rem; color: var(--texto-3); font-weight: 600; }
-.org-detalle__datos strong { font-size: .92rem; color: var(--tinta); }
+.org-detalle__datos strong { font-size: .92rem; color: var(--titulo); }
 .org-detalle__ubicacion, .org-areas-panel { display: grid; gap: 6px; padding: 14px; border-radius: var(--r-s); background: var(--superficie-2); font-size: .88rem; }
 .org-areas-lista { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; }
 .org-areas-lista div { display: grid; padding: 10px; border-radius: var(--r-s); background: var(--superficie); }
 .org-areas-lista span { font-size: .76rem; color: var(--texto-3); }
-.org-detalle__cifra { font-family: var(--fuente-titulo); font-size: 2.4rem; color: var(--tinta); line-height: 1; }
+.org-detalle__cifra { font-family: var(--fuente-titulo); font-size: 2.4rem; color: var(--titulo); line-height: 1; }
 .org-detalle__panel > p { color: var(--texto-2); font-size: .86rem; }
 .org-detalle__cupos { display: flex; justify-content: space-between; padding: 10px 0; border-top: 1px solid var(--linea); font-size: .88rem; }
 .org-detalle__enlace { justify-content: space-between; padding: 10px 12px; border: 1px solid var(--linea); border-radius: var(--r-s); }
 .org-detalle__enlace:hover { border-color: var(--azul); }
 .org-cupos-resumen, .org-cupos-fijos { font-size: .86rem; color: var(--texto-2); }
 .org-cupos-fijos { display: grid; gap: 2px; padding: 12px 14px; border-radius: var(--r-s); background: var(--azul-suave); }
-.org-cupos-fijos strong { color: var(--tinta); }
+.org-cupos-fijos strong { color: var(--titulo); }
 
 /* Lista de inscritos */
 .org-lista { background: var(--superficie); border: 1px solid var(--linea); border-radius: var(--r-l); overflow: hidden; }
@@ -85,14 +85,14 @@
 .org-alumno__numero { font-size: .8rem; color: var(--texto-3); font-variant-numeric: tabular-nums; }
 .org-alumno__avatar { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--azul-suave); color: var(--azul); font-weight: 700; font-size: .82rem; }
 .org-alumno__datos { display: grid; gap: 1px; font-size: .84rem; color: var(--texto-2); min-width: 0; }
-.org-alumno__datos > strong { color: var(--tinta); font-size: .92rem; }
+.org-alumno__datos > strong { color: var(--titulo); font-size: .92rem; }
 .org-alumno__datos summary { cursor: pointer; color: var(--azul); font-weight: 600; }
 
 .org-asistencia-intro, .org-pie-guardar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .org-asistencia-intro button { border: 0; background: none; color: var(--azul); font-weight: 650; }
 .org-pie-guardar { padding: 14px 18px; background: var(--superficie); border: 1px solid var(--linea); border-radius: var(--r-m); }
 .org-pie-guardar div { display: grid; font-size: .86rem; color: var(--texto-2); }
-.org-pie-guardar strong { color: var(--tinta); }
+.org-pie-guardar strong { color: var(--titulo); }
 
 /* Modal de reemplazo */
 .org-reemplazo-fondo { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: 20px; background: rgba(8, 24, 52, .55); }
@@ -163,3 +163,42 @@
 .org-edicion-formulario textarea, .org-revisiones-areas textarea, .org-revisiones-areas select { font: inherit; border: 1px solid #8eacc6; border-radius: 8px; padding: 10px; width: 100%; box-sizing: border-box; }
 .org-revisiones-areas p { margin: 8px 0; }
 .org-resultados-up__fila input[type=url] { min-width: 150px; }
+
+/* Equipos por departamento: mover o quitar a un estudiante */
+.org-alumno__equipo { display: inline-flex; align-items: center; gap: 6px; }
+.org-alumno__gestion { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.org-alumno__mover select { min-height: 36px; padding: 0 10px; border: 1px solid var(--linea-fuerte); border-radius: 10px; background: var(--superficie); color: var(--texto); font: inherit; font-size: .85rem; }
+.org-boton--peligro { border: 1px solid color-mix(in srgb, var(--error) 40%, var(--linea)); background: transparent; color: var(--error); }
+.org-boton--peligro:hover:not(:disabled) { background: var(--error-suave); }
+.org-nota { margin: 0 0 12px; padding: 10px 14px; border-radius: 12px; background: var(--azul-suave); color: var(--texto); font-size: .88rem; }
+@media (max-width: 760px) { .org-alumno__gestion { grid-column: 1 / -1; justify-content: flex-start; } }
+
+/* Reemplazo: buscador de estudiantes por nombre o correo, con sugerencias. */
+.org-buscador { position: relative; display: grid; gap: 6px; }
+.org-buscador__etiqueta { font-size: .83rem; font-weight: 700; }
+.org-buscador__campo { position: relative; display: flex; align-items: center; }
+.org-buscador__campo input { width: 100%; min-height: 48px; padding: 0 40px 0 40px; font-size: 1rem;
+  border: 1px solid var(--linea, #d9dee6); border-radius: 12px; background: var(--superficie, #fff); color: inherit; }
+.org-buscador__campo input:focus-visible { outline: 2px solid var(--azul, #1557d0); outline-offset: 1px; border-color: transparent; }
+.org-buscador__lupa { position: absolute; left: 13px; width: 18px; height: 18px; fill: none; stroke: var(--texto-3, #6b7a90);
+  stroke-width: 2; stroke-linecap: round; pointer-events: none; }
+.org-buscador__girando { position: absolute; right: 14px; width: 16px; height: 16px; border-radius: 50%;
+  border: 2px solid var(--linea, #d9dee6); border-top-color: var(--azul, #1557d0); animation: org-girar .7s linear infinite; }
+@keyframes org-girar { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .org-buscador__girando { animation-duration: 2s; } }
+.org-buscador__lista { position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 5; list-style: none; margin: 0; padding: 6px;
+  max-height: 280px; overflow: auto; background: var(--superficie, #fff); border: 1px solid var(--linea, #d9dee6);
+  border-radius: 12px; box-shadow: 0 12px 32px rgba(8, 24, 52, .16); }
+.org-buscador__lista li[role="option"]:not(.org-buscador__vacio) { display: flex; align-items: center; gap: 10px; padding: 8px 10px;
+  border-radius: 8px; cursor: pointer; min-height: 48px; }
+.org-buscador__lista li.is-activo { background: var(--azul-suave, #e8f0fd); }
+.org-buscador__vacio { padding: 10px 12px; font-size: .88rem; color: var(--texto-2, #55657e); line-height: 1.45; }
+.org-buscador__avatar { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%;
+  background: var(--azul-suave, #e8f0fd); color: var(--azul, #1557d0); font-size: .8rem; font-weight: 700; }
+.org-buscador__datos { display: grid; min-width: 0; line-height: 1.25; }
+.org-buscador__datos strong { font-size: .95rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.org-buscador__datos small { color: var(--texto-3, #6b7a90); font-size: .8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.org-buscador__ficha { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px;
+  border: 1px solid var(--azul, #1557d0); background: var(--azul-suave, #e8f0fd); }
+.org-buscador__ficha .org-buscador__datos { flex: 1; }
+.org-buscador__ayuda { color: var(--texto-3, #6b7a90); font-size: .82rem; }

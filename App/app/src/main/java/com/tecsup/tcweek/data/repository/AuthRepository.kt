@@ -18,7 +18,8 @@ class AccessException(
 
 class AuthRepository(context: Context) {
 
-    private val sesion = SesionGuardada(context.applicationContext)
+    private val app = context.applicationContext
+    private val sesion = SesionGuardada(app)
     private val guardadas = CacheRespuestas(context.applicationContext)
 
     companion object {
@@ -54,6 +55,8 @@ class AuthRepository(context: Context) {
             }
 
             sesion.guardar(datos)
+            // US-84 T02/T04: las preferencias de la cuenta se aplican apenas se entra.
+            PreferenciasApp.alIniciarSesion(datos.preferencias)
             Result.success(Unit)
         } catch (e: CancellationException) {
             sesion.borrar()
@@ -93,6 +96,7 @@ class AuthRepository(context: Context) {
     /** Cierra la sesión en el celular: borra todos los datos guardados (token, nombre, correo y rol). */
     fun logout() {
         sesion.borrar()
+        PreferenciasApp.alCerrarSesion(app)
         guardadas.borrarTodo() // recomendaciones y agenda guardadas de esta cuenta
         MemoriaPantallas.olvidar()
     }

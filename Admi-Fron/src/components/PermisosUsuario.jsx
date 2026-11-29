@@ -34,19 +34,18 @@ export default function PermisosUsuario({ token, usuario, onSesionExpirada, onAv
 
   return <section className="gestion-permisos" aria-labelledby="permisos-titulo">
     <div className="gestion-permisos__cabecera">
-      <div><h3 id="permisos-titulo">Permisos de acceso</h3><p>Controla qué acciones administrativas puede realizar esta cuenta.</p></div>
+      <div><h3 id="permisos-titulo">Permisos de administración</h3><p>Qué puede hacer esta cuenta dentro del panel.</p></div>
     </div>
     {!datos && !error && <p className="suave">Cargando permisos…</p>}
     {error && <p role="alert" className="aviso aviso--error">{error}</p>}
     {datos && <>
       <div className="gestion-permisos__lista">
         {Object.entries(datos.catalogo).map(([clave, etiqueta]) => <label className="permiso-item" key={clave}>
-          <span><strong>{etiqueta}</strong><small>{clave}</small></span>
+          <span><strong>{etiqueta}</strong></span>
           <input type="checkbox" className="interruptor" checked={!!edicion[clave]}
             onChange={(e) => setEdicion((anterior) => ({ ...anterior, [clave]: e.target.checked }))} />
         </label>)}
       </div>
-      <p className="gestion-permisos__ayuda">Los permisos solo se aplican a cuentas con rol de administrador.</p>
       <button type="button" className="boton" disabled={!hayCambios || guardando} onClick={() => setConfirmando(true)}>
         {hayCambios ? `Revisar ${Object.keys(modificados).length} cambio(s)` : 'Sin cambios pendientes'}
       </button>

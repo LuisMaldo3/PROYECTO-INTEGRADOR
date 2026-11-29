@@ -1,5 +1,6 @@
 import { API_URL } from '../config'
 import { leerSesion } from './authService'
+import { leerJson } from './leerJson.js'
 
 export async function obtenerCatalogo(signal) {
   const token = leerSesion()?.token
@@ -15,6 +16,6 @@ export async function obtenerCatalogo(signal) {
   }
   if (respuesta.status === 401) throw new Error('Tu sesión ha expirado. Vuelve a iniciar sesión.')
   if (!respuesta.ok) throw new Error('No se pudieron cargar las actividades publicadas.')
-  const datos = await respuesta.json()
+  const datos = await leerJson(respuesta)
   return Array.isArray(datos?.actividades) ? datos.actividades : []
 }

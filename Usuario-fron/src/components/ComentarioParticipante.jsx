@@ -27,13 +27,14 @@ export function ComentarioParticipante({ token, actividadId }) {
       setAviso('Comentario guardado. Puedes actualizarlo si cambias de opinión.')
     } catch (e) { setAviso(e.message) } finally { setEnviando(false) }
   }
+  // Solo los inscritos pueden opinar: a los demás no se les muestra una sección vacía.
+  if (!estado.cargando && !estado.error && !estado.permitido) return null
   return <section className="comentarios-actividad comentarios-actividad--estudiante" aria-labelledby="comentario-estudiante-titulo">
     <h3 id="comentario-estudiante-titulo">Tu opinión sobre la actividad</h3>
     {estado.cargando && <p role="status">Comprobando tu inscripción…</p>}
     {estado.error && <p role="alert">{estado.error}</p>}
-    {!estado.cargando && !estado.error && !estado.permitido && <p>Para dejar una opinión, necesitas una inscripción activa en esta actividad.</p>}
     {estado.permitido && <form onSubmit={enviar}>
-      <p>Comparte lo que funcionó y qué podría mejorar. Tu comentario contribuirá al análisis agrupado del organizador.</p>
+      <p>Cuéntanos qué funcionó y qué mejorarías.</p>
       <label htmlFor="comentario-actividad-texto">Comentario (10 a 1000 caracteres)</label>
       <textarea id="comentario-actividad-texto" rows={4} minLength={10} maxLength={1000} value={texto} disabled={enviando}
         onChange={e => setTexto(e.target.value)} placeholder="¿Cómo fue tu experiencia?" required/>

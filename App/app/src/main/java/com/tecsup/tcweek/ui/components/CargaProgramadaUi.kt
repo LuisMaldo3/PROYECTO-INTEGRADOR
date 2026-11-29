@@ -1,5 +1,7 @@
 package com.tecsup.tcweek.ui.components
 
+import com.tecsup.tcweek.data.remote.mensajeAmigable
+
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -100,7 +102,7 @@ fun <T : Any> rememberCargaProgramada(
                     throw e
                 } catch (e: Exception) {
                     // Con datos a la vista no se borran: se avisa y se reintenta en un minuto.
-                    estado.error = e.message ?: "No se pudo actualizar."
+                    estado.error = mensajeAmigable(e, "No se pudo actualizar.")
                     estado.sinConexion = estado.datos != null
                     estado.marca = Marca(estado.marca?.cargadoEn ?: 0L, ahora + 60_000L, version)
                 } finally {

@@ -22,7 +22,7 @@ object AgendaSugeridaApi {
         try {
             conn.requestMethod = "GET"
             conn.connectTimeout = 8000
-            conn.readTimeout = 28000
+            conn.readTimeout = 60000 // la IA puede tardar ~40 s en «pensar»
             conn.setRequestProperty("Authorization", "Bearer $token")
             conn.setRequestProperty("Accept", "application/json")
             val status = conn.responseCode
@@ -30,7 +30,7 @@ object AgendaSugeridaApi {
                 401 -> "Tu sesión expiró. Vuelve a iniciar sesión."
                 404 -> "Actualiza Spring Boot para usar la agenda sugerida."
                 503 -> "No se pudo conectar con MongoDB."
-                else -> "No se pudo generar la agenda sugerida (HTTP $status)."
+                else -> mensajeHttp("No se pudo generar la agenda sugerida", status)
             })
             val json = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
             val arr = json.optJSONArray("actividades")

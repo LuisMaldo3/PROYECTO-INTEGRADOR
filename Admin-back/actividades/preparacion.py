@@ -5,21 +5,21 @@ Se ejecuta con:  python manage.py preparar_actividades
 """
 
 # (id, nombre). El id es un texto fijo y legible; es lo que guarda cada actividad en categoriaId.
-# Salen de la programación de la T&C Week: deportes, música y canto, Karadúo, videojuegos, gymkanas,
-# concursos culturales y tecnológicos, y charlas o talleres. (Spring crea las mismas al arrancar.)
+# Las 7 categorías de la T&C Week, cada una con su forma de funcionar (Spring crea las mismas al arrancar).
 CATEGORIAS_INICIALES = [
-    ("actividad-cultural", "Actividad cultural"),
-    ("concurso-tc-week", "Concurso T&C Week"),
-    ("deportes", "Deportes"),
-    ("musica-canto", "Música y canto"),
-    ("karaduo", "Karadúo"),
-    ("videojuegos", "Videojuegos"),
-    ("gymkana", "Gymkana"),
-    ("charlas-talleres", "Charlas y talleres"),
+    ("deportes", "Deportes"),                              # enfrentamientos, marcadores y eliminatorias
+    ("conferencias", "Conferencias y charlas"),                 # agenda, ponentes, horarios e inscripciones
+    ("concursos-academicos", "Concursos académicos"),      # puntajes y posiciones
+    ("musica-talento", "Música y talento"),                # jurado o enfrentamientos
+    ("arte-creatividad", "Arte y creatividad"),            # calificación por jurado
+    ("tecnologia-videojuegos", "Tecnología y videojuegos"),  # torneos o puntuaciones
+    ("cultura-recreacion", "Cultura y recreación"),
 ]
 
 # Categorías de la primera versión de prueba. Se borran solo si ninguna actividad las usa.
-CATEGORIAS_RETIRADAS = ["academico", "cultura", "social", "tecnologia", "voluntariado"]
+CATEGORIAS_RETIRADAS = ["academico", "cultura", "social", "tecnologia", "voluntariado",
+                        "actividad-cultural", "concurso-tc-week", "musica-canto", "karaduo",
+                        "videojuegos", "gymkana", "charlas-talleres"]
 
 
 def retirar_obsoletas(categorias, actividades):

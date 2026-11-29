@@ -72,3 +72,35 @@ Las dos pantallas usan el mismo estilo que Perfil y el resto de la app: tarjetas
 - **Catálogo:** categoría con color (azul para lo cultural y verde azulado para los concursos, como en el cartel del T&C Week), cupos con color si quedan pocos o ninguno, hora y organizador.
 - **Agenda:** hora a la izquierda, categoría y estado (Inscrito / Cancelada), y el lugar.
 - La lógica de presentación (días, horas, cupos, categorías) está en `ui/main/Presentacion.kt`, con `PresentacionTest.kt`. Las piezas compartidas, en `ui/main/ComponentesActividad.kt`.
+
+## Estructura del código (MVVM por capas)
+Cada paquete tiene una sola responsabilidad. Ya no hay copias duplicadas (`ui/main`, `ui/comun` y los
+archivos sueltos de `data/` se eliminaron; todo vive en su capa):
+
+```
+com.tecsup.tcweek
+├── data
+│   ├── remote        ← llamadas HTTP al backend (…Api.kt) y su lectura de JSON
+│   └── repository    ← sesión, caché de pantallas, preferencias (PreferenciasTema)
+├── domain            ← reglas puras, sin Android: horarios, avisos, filtros, chat
+├── recordatorios     ← Firebase Cloud Messaging y notificaciones
+└── ui
+    ├── theme         ← colores (claro/oscuro), tipografía, formas, TemaApp
+    ├── splash        ← entrada animada de TC Week
+    ├── components    ← piezas compartidas: tarjetas, cabeceras, accesos, animaciones
+    ├── navigation    ← MainScreen (NavHost), barra inferior y menú lateral
+    ├── login · denied · home · catalog · agenda · programacion
+    └── assistant · recommendations · results · profile
+```
+
+## Diseño: tema claro y oscuro
+* La apariencia se elige en el **menú lateral** (botón sol/luna o el selector *Sistema / Claro / Oscuro*)
+  y en **Perfil › Apariencia**. Se guarda en el teléfono.
+* Los colores salen de `ui/theme/Color.kt`. Úsalos siempre en lugar de colores fijos:
+  * `VynkNavy` = tinta de títulos (marino en claro, casi blanco en oscuro).
+  * `VynkSurface` / `VynkBackground` = tarjetas / fondo de pantalla.
+  * `VynkBrand` = marino de marca fijo (barra superior, cabeceras, portadas).
+  * `VynkSobreTinta` = texto encima de `VynkNavy`; `VynkSobreMarca` = texto secundario sobre marino.
+  * `ColorSeccion.*` = acento de cada sección (solo para íconos y detalles, no para fondos enteros).
+* No escribas `Color.White` como fondo de tarjeta ni `Color(0xFF…)` en una pantalla: en oscuro se verá mal.
+Ver el detalle completo en [ARQUITECTURA.md](ARQUITECTURA.md).

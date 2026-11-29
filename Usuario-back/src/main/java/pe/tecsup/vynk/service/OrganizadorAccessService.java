@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.web.server.ResponseStatusException;
 import pe.tecsup.vynk.model.Roles;
 import pe.tecsup.vynk.model.Usuario;
@@ -49,6 +50,8 @@ public class OrganizadorAccessService {
         asignaciones.add(Criteria.where("organizador.id").is(organizador.getId()));
         for (String area : AREAS) {
             asignaciones.add(Criteria.where("encargadosPorArea." + area).is(organizador.getId()));
+            // El panel (Django) guarda cada encargado como {id, nombre}: también se busca por su id.
+            asignaciones.add(Criteria.where("encargadosPorArea." + area + ".id").is(organizador.getId()));
         }
         List<Document> docs = mongo.find(new Query(new Criteria().orOperator(
                 asignaciones.toArray(Criteria[]::new))), Document.class, "actividades");
@@ -85,7 +88,10 @@ public class OrganizadorAccessService {
     public String areaCoordinador(Document actividad, Usuario usuario) {
         if (!(actividad.get("encargadosPorArea") instanceof Map<?, ?> asignaciones)) return null;
         for (String area : AREAS) {
-            if (usuario.getId().equals(texto(asignaciones.get(area)))) return area;
+            Object encargado = asignaciones.get(area);
+            // El panel guarda {id, nombre}; versiones anteriores guardaban solo el id.
+            Object id = encargado instanceof Map<?, ?> datos ? datos.get("id") : encargado;
+            if (usuario.getId().equals(texto(id))) return area;
         }
         return null;
     }
@@ -101,6 +107,13 @@ public class OrganizadorAccessService {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Actividad no encontrada");
         }
         return doc;
+    }
+
+    /** Devuelve un cupo a la actividad (cuando el organizador quita a un inscrito). Nunca baja de cero. */
+    public void liberarCupo(Document actividad) {
+        mongo.updateFirst(new Query(new Criteria().andOperator(Criteria.where("_id").is(actividad.get("_id")),
+                        Criteria.where("participantesInscritos").gt(0))),
+                new Update().inc("participantesInscritos", -1), "actividades");
     }
 
     public Map<String, Object> resumen(Document doc) {

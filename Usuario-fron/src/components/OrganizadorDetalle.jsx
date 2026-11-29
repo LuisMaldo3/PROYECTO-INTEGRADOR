@@ -53,19 +53,17 @@ export function OrganizadorDetalle({ token }) {
       {!cargando && a && <>
         <section className="org-detalle__hero">
           <div>
-            
             <div className="org-detalle__estado"><span className="org-estado"><span className="org-punto" />{a.estado || 'Sin estado'}</span></div>
             <h2>{a.nombre || 'Actividad sin título'}</h2>
-            <p>Consulta la información asignada a esta actividad y accede a las herramientas de gestión.</p>
           </div>
-          <button type="button" className="org-boton org-boton--suave" onClick={() => setRevision(n => n + 1)}>Actualizar información</button>
+          <button type="button" className="org-boton org-boton--suave" onClick={() => setRevision(n => n + 1)}>Actualizar</button>
         </section>
         <div className="org-detalle__layout">
           <section className="org-detalle__panel">
             <div className="org-detalle__titulo"><h3>Acerca de la actividad</h3></div>
             <p className="org-detalle__descripcion">{a.descripcion || 'Todavía no hay una descripción disponible para esta actividad.'}</p>
             {a.puedeEditarOrganizador && <div className="org-edicion-control">
-              {!modoEdicion && <button type="button" className="org-boton org-boton--suave" onClick={() => { setModoEdicion(true); setAvisoEdicion({ texto: '', error: false }) }}>Editar información permitida</button>}
+              {!modoEdicion && <button type="button" className="org-boton org-boton--suave" onClick={() => { setModoEdicion(true); setAvisoEdicion({ texto: '', error: false }) }}>{a.tipoActividad === 'competencia' ? 'Editar descripción y reglamento' : 'Editar descripción'}</button>}
               {modoEdicion && <form onSubmit={guardarCambios} className="org-edicion-formulario">
                 <h4>Actualizar mi actividad</h4>
                 <p>Solo puedes modificar la descripción y, si es una competencia, el reglamento. El administrador conserva el control del horario, aforo, modalidad y puntajes.</p>
@@ -88,14 +86,13 @@ export function OrganizadorDetalle({ token }) {
               <div><span>Responsable principal</span><strong>{a.organizadorPrincipal || 'Por confirmar'}</strong></div>
             </div>
             {a.tipoActividad === 'competencia' && <div className="org-detalle__ubicacion">
-              <strong>Reglamento de competencia</strong>
-              <p>Modalidad: {a.modalidad === 'equipos' ? 'Por equipos' : 'Individual'} · Cupos: {a.unidadCupo || 'estudiantes'}{a.modalidad === 'equipos' ? ` · Hasta ${a.maxIntegrantesEquipo} integrantes por equipo` : ''}</p>
+              <strong>Reglamento</strong>
+              <p className="org-detalle__meta">{a.modalidad === 'equipos' ? `Por equipos · hasta ${a.maxIntegrantesEquipo} integrantes` : 'Individual'}</p>
               <p>{a.reglasCompetencia || 'Aún no se publicaron las reglas.'}</p>
-              {Array.isArray(a.puntosPorPuesto) && a.puntosPorPuesto.length > 0 && <p><strong>Puntos por puesto:</strong> {a.puntosPorPuesto.map((v,i) => `${i+1}.º: ${v}`).join(' · ')}</p>}
+              {Array.isArray(a.puntosPorPuesto) && a.puntosPorPuesto.length > 0 && <p><strong>Puntos por puesto:</strong> {a.puntosPorPuesto.map((v,i) => `${i+1}.º ${v} pts`).join(' · ')}</p>}
             </div>}
             {a.tipoActividad === 'competencia' && <section className="org-areas-panel" aria-label="Encargados de las cinco áreas">
               <strong>Responsables por área</strong>
-              <p>El organizador principal registra los resultados. Los coordinadores apoyan a sus respectivas áreas.</p>
               <div className="org-areas-lista">{(a.coordinadores || []).map(c => <div key={c.area}>
                 <span>{c.area}</span><strong>{c.asignado ? c.nombre : 'Sin asignar'}</strong>
               </div>)}</div>
@@ -105,18 +102,17 @@ export function OrganizadorDetalle({ token }) {
           </section>
           <aside className="org-detalle__lateral">
             <div className="org-detalle__panel">
-              
               <strong className="org-detalle__cifra">{a.cuposOcupados ?? '—'}</strong>
-              <p>{a.unidadCupo === 'equipos' ? 'Equipos inscritos actualmente' : 'Estudiantes inscritos actualmente'}</p>
-              {a.unidadCupo === 'equipos' && <p className="org-cupos-resumen">{a.estudiantesInscritos ?? 0} estudiantes confirmados · {a.equiposConfirmados ?? 0} equipos habilitados · {a.equiposPendientes ?? 0} pendientes</p>}
-              <div className="org-detalle__cupos"><span>Total de estudiantes participantes</span><strong>{a.participantesTotales ?? a.estudiantesInscritos ?? 0}</strong></div>
+              <p>{a.unidadCupo === 'equipos' ? 'equipos inscritos' : 'estudiantes inscritos'}</p>
+              {a.unidadCupo === 'equipos' && <div className="org-detalle__cupos"><span>Equipos habilitados</span><strong>{a.equiposConfirmados ?? 0}</strong></div>}
+              {a.unidadCupo === 'equipos' && (a.equiposPendientes ?? 0) > 0 && <div className="org-detalle__cupos"><span>Equipos pendientes</span><strong>{a.equiposPendientes}</strong></div>}
+              <div className="org-detalle__cupos"><span>Estudiantes participantes</span><strong>{a.participantesTotales ?? a.estudiantesInscritos ?? 0}</strong></div>
               <div className="org-detalle__cupos"><span>Cupos disponibles</span><strong>{a.cuposDisponibles == null ? 'Por confirmar' : a.cuposDisponibles}</strong></div>
-              {a.puedeEditarOrganizador && <a className="org-boton org-boton--suave" href={rutaOrganizador('organizador-cupos', a.id)}>Ver cupos, participación e IA</a>}
-              {a.puedeEditarOrganizador && <a className="org-boton org-boton--primario" href={rutaOrganizador('organizador-inscritos', a.id)}>Consultar participantes</a>}
+              {a.puedeEditarOrganizador && <a className="org-boton org-boton--suave" href={rutaOrganizador('organizador-cupos', a.id)}>Ocupación y análisis</a>}
+              {a.puedeEditarOrganizador && <a className="org-boton org-boton--primario" href={rutaOrganizador('organizador-inscritos', a.id)}>Ver participantes</a>}
             </div>
             <div className="org-detalle__panel">
-              
-              <h3>Acciones disponibles</h3>
+              <h3>Acciones</h3>
               {a.tipoActividad === 'competencia' && <a className="org-detalle__enlace org-detalle__enlace--resultados" href={rutaOrganizador('organizador-resultados', a.id)}>{a.puedeEditarOrganizador ? 'Registrar resultados y posiciones' : 'Revisar resultados de mi área'} <span></span></a>}
               {a.puedeEditarOrganizador && <a className="org-detalle__enlace" href={rutaOrganizador('organizador-reporte', a.id)}>Reportar un problema <span></span></a>}
             </div>

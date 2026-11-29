@@ -64,12 +64,12 @@ public class GeminiComentariosService {
             String seguro = modelo != null && modelo.matches("[A-Za-z0-9._-]{1,70}") ? modelo : "gemini-2.5-flash";
             Map<String, Object> generacion = new LinkedHashMap<>();
             generacion.put("temperature", 0.15);
-            generacion.put("maxOutputTokens", 1700);
+            generacion.put("maxOutputTokens", GeminiCliente.TOKENS_MINIMOS);
             generacion.put("responseMimeType", "application/json");
             if (seguro.startsWith("gemini-2.5-flash")) generacion.put("thinkingConfig", Map.of("thinkingBudget", 0));
             String payload = json.writeValueAsString(Map.of("contents", List.of(
                     Map.of("parts", List.of(Map.of("text", prompt)))), "generationConfig", generacion));
-            HttpResponse<String> resp = GeminiCliente.enviar(http, seguro, clave, payload, Duration.ofSeconds(35));
+            HttpResponse<String> resp = GeminiCliente.enviar(http, seguro, clave, payload, GeminiCliente.ESPERA);
             if (resp.statusCode() != 200) return new Respuesta("", List.of(), "no_disponible",
                     GeminiCliente.mensaje(resp.statusCode(), resp.body()), textos.size());
             JsonNode partes = json.readTree(resp.body()).path("candidates").path(0).path("content").path("parts");

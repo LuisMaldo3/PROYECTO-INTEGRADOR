@@ -24,7 +24,9 @@ class ConUsuarios(BaseTorneos):
     def setUp(self):
         super().setUp()
         for destino, valor in (("usuarios.auth.buscar_por_id", mock.Mock(side_effect=lambda c, i, p=None: USUARIOS.get(i))),
-                               ("usuarios.auth.mongo.tokens_revocados", lambda: mock.Mock(find_one=mock.Mock(return_value=None)))):
+                               ("usuarios.auth.mongo.tokens_revocados", lambda: mock.Mock(find_one=mock.Mock(return_value=None))),
+                               # Sin esto, la prueba abría una conexión real a MongoDB solo para pedir la colección.
+                               ("usuarios.auth.mongo.usuarios", lambda: mock.Mock())):
             p = mock.patch(destino, new=valor)
             p.start()
             self.addCleanup(p.stop)

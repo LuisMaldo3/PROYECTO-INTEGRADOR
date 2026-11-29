@@ -136,3 +136,11 @@ test('RESULTADOS: sólo un organizador puede registrar posiciones de su competen
   assert.equal(resolverRuta('#/organizador-resultados?actividad=123', 'usuario').estado, 'bloqueada')
   assert.equal(resolverRuta('#/organizador-resultados?actividad=123', 'administrador').estado, 'bloqueada')
 })
+
+test('solo se muestran los roles importantes: organizador y administrador', async () => {
+  const { rolDestacado } = await import('./permisos.js')
+  assert.equal(rolDestacado('organizador'), 'Organizador')
+  assert.equal(rolDestacado('ADMINISTRADOR'), 'Administrador')
+  assert.equal(rolDestacado('usuario'), null)
+  assert.equal(rolDestacado(undefined), null)
+})

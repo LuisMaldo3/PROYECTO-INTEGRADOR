@@ -13,7 +13,7 @@ import java.util.List;
 /**
  * Crea los intereses disponibles en MongoDB al arrancar el backend. Es seguro repetirlo: solo agrega
  * los que faltan y nunca pisa los que ya existen (si alguien edita un nombre en la base, se respeta).
- * Salen de las actividades del programa del T&C Week.
+ * Son las mismas 7 categorías de la T&C Week (BaseDatosInicializador).
  */
 @Component
 public class InteresesIniciales implements ApplicationRunner {
@@ -22,17 +22,14 @@ public class InteresesIniciales implements ApplicationRunner {
 
     /** (id, nombre, descripción); el orden de la lista es el orden en pantalla. */
     public static final List<Interes> CATALOGO = List.of(
-            new Interes("teatro", "Teatro y artes escénicas", "Obras, presentaciones teatrales y cuentacuentos.", 1),
-            new Interes("musica", "Música", "Presentaciones musicales y conciertos.", 2),
-            new Interes("danza", "Danza", "Concursos y presentaciones de baile.", 3),
-            new Interes("libros", "Libros y literatura", "Presentaciones de libros y charlas con autores.", 4),
-            new Interes("tecnologia", "Tecnología e innovación", "Charlas TEC y novedades de la industria digital.", 5),
-            new Interes("ia", "Inteligencia artificial", "IA aplicada, ciencia de datos y su impacto.", 6),
-            new Interes("emprendimiento", "Emprendimiento", "Ideas, negocios y experiencias de emprendedores.", 7),
-            new Interes("videojuegos", "Videojuegos", "Torneos y concursos de videojuegos.", 8),
-            new Interes("deportes", "Deportes", "Gymkana, competencias y actividades deportivas.", 9),
-            new Interes("gastronomia", "Gastronomía", "Ferias y concursos de comida.", 10),
-            new Interes("concursos", "Concursos y talento", "Karaoke, freestyle, moda y más.", 11));
+            // Uno por cada categoría de la T&C Week: así «Para ti» recomienda por la categoría de la actividad.
+            new Interes("deportes", "Deportes", "Fútbol, vóley, básquet, ajedrez y más: enfrentamientos y eliminatorias.", 1),
+            new Interes("conferencias", "Conferencias y charlas", "Ponentes, charlas y talleres con agenda e inscripción.", 2),
+            new Interes("concursos", "Concursos académicos", "Retos, olimpiadas y proyectos con puntajes y posiciones.", 3),
+            new Interes("musica", "Música y talento", "Canto, bandas, baile, karaoke y freestyle.", 4),
+            new Interes("arte", "Arte y creatividad", "Dibujo, fotografía, diseño y manualidades calificados por jurado.", 5),
+            new Interes("tecnologia", "Tecnología y videojuegos", "Programación, robótica, IA y torneos de videojuegos.", 6),
+            new Interes("cultura", "Cultura y recreación", "Teatro, ferias, gastronomía, gymkanas y actividades recreativas.", 7));
 
     private final InteresRepository repo;
 

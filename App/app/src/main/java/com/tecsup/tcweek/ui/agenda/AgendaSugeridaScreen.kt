@@ -1,5 +1,7 @@
 package com.tecsup.tcweek.ui.agenda
 
+import com.tecsup.tcweek.data.remote.mensajeAmigable
+
 import com.tecsup.tcweek.ui.components.EstadoVacio
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -55,10 +57,22 @@ import com.tecsup.tcweek.data.remote.AgendaSugeridaApi
 import com.tecsup.tcweek.data.remote.RespuestaAgendaSugerida
 import com.tecsup.tcweek.data.repository.SesionGuardada
 import kotlinx.coroutines.CancellationException
+import com.tecsup.tcweek.ui.theme.VynkBackground
+import com.tecsup.tcweek.ui.theme.VynkBlue
+import com.tecsup.tcweek.ui.theme.VynkSurface
+import com.tecsup.tcweek.ui.theme.VynkBlueSoft
+import com.tecsup.tcweek.ui.theme.VynkBrand
+import com.tecsup.tcweek.ui.theme.VynkLine
+import com.tecsup.tcweek.ui.theme.VynkMuted
+import com.tecsup.tcweek.ui.theme.VynkSobreMarca
+import com.tecsup.tcweek.ui.theme.VynkSurface2
+import com.tecsup.tcweek.ui.theme.VynkBrandDeep
+import com.tecsup.tcweek.ui.theme.VynkNavy
+import com.tecsup.tcweek.domain.etiquetaOrigenAgenda
 
-private val MarinoAgenda = Color(0xFF112752)
-private val AzulAgenda = Color(0xFF1557D0)
-private val GrisAgenda = Color(0xFF5D6C84)
+private val MarinoAgenda get() = VynkNavy
+private val AzulAgenda get() = VynkBlue
+private val GrisAgenda get() = VynkMuted
 
 @Composable
 fun AgendaSugeridaScreen(onVolver: () -> Unit) {
@@ -76,12 +90,12 @@ fun AgendaSugeridaScreen(onVolver: () -> Unit) {
             val token = sesion.leer()?.llave ?: throw IllegalStateException("Inicia sesión para consultar tus sugerencias.")
             respuesta = AgendaSugeridaApi.cargar(token)
         } catch (e: CancellationException) { throw e }
-          catch (e: Exception) { error = e.message ?: "No se pudo generar tu agenda." }
+          catch (e: Exception) { error = mensajeAmigable(e, "No se pudo generar tu agenda.") }
         finally { cargando = false }
     }
 
     Column(Modifier.fillMaxSize().background(com.tecsup.tcweek.ui.theme.VynkBackground)) {
-        Row(Modifier.fillMaxWidth().background(Color.White).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().background(VynkSurface).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onVolver) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver a mi agenda", tint = MarinoAgenda) }
             Column(Modifier.weight(1f)) {
                 Text("Agenda sugerida", fontWeight = FontWeight.ExtraBold, color = MarinoAgenda, style = MaterialTheme.typography.titleLarge)
@@ -96,12 +110,12 @@ fun AgendaSugeridaScreen(onVolver: () -> Unit) {
             item {
                 Surface(shape = RoundedCornerShape(20.dp), color = Color.Transparent) {
                     Box(Modifier.fillMaxWidth().background(
-                        Brush.linearGradient(listOf(MarinoAgenda, Color(0xFF166ACC))), RoundedCornerShape(20.dp)
+                        Brush.linearGradient(listOf(VynkBrandDeep, VynkBrand)), RoundedCornerShape(20.dp)
                     ).padding(22.dp)) {
                         Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                            Icon(Icons.Filled.AutoAwesome, null, tint = Color(0xFFC5E1FF), modifier = Modifier.size(26.dp))
+                            Icon(Icons.Filled.AutoAwesome, null, tint = VynkSobreMarca, modifier = Modifier.size(26.dp))
                             Text("Tu próximo plan comienza aquí", color = Color.White, fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.titleLarge)
-                            Text("Te proponemos actividades reales disponibles sin cruzarlas con tus inscripciones.", color = Color(0xFFDDEBFF), style = MaterialTheme.typography.bodyMedium)
+                            Text("Te proponemos actividades reales disponibles sin cruzarlas con tus inscripciones.", color = VynkSobreMarca, style = MaterialTheme.typography.bodyMedium)
                         }
                     }
                 }
@@ -123,7 +137,7 @@ fun AgendaSugeridaScreen(onVolver: () -> Unit) {
                                 DatoResumen("${datos.actividades.size}", "sugeridas", Modifier.weight(1f))
                                 DatoResumen("${datos.inscripciones}", "inscritas", Modifier.weight(1f))
                             }
-                            Surface(shape = RoundedCornerShape(10.dp), color = if (datos.origen == "ia") Color(0xFFE9E7FF) else Color(0xFFE7EDF5)) {
+                            Surface(shape = RoundedCornerShape(10.dp), color = if (datos.origen == "ia") Color(0xFFE9E7FF) else VynkSurface2) {
                                 Text(etiquetaOrigenAgenda(datos.origen), modifier = Modifier.padding(10.dp),
                                     fontWeight = FontWeight.Bold, color = if (datos.origen == "ia") Color(0xFF483A9A) else GrisAgenda, style = MaterialTheme.typography.labelMedium)
                             }
@@ -145,7 +159,7 @@ fun AgendaSugeridaScreen(onVolver: () -> Unit) {
 
 @Composable
 private fun DatoResumen(valor: String, descripcion: String, modifier: Modifier) {
-    Card(modifier = modifier, shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+    Card(modifier = modifier, shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = VynkSurface)) {
         Column(Modifier.padding(16.dp)) {
             Text(valor, color = AzulAgenda, fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.headlineSmall)
             Text(descripcion, color = GrisAgenda, style = MaterialTheme.typography.bodySmall)
@@ -156,11 +170,11 @@ private fun DatoResumen(valor: String, descripcion: String, modifier: Modifier) 
 @Composable
 private fun TarjetaSugerida(item: ActividadSugerida) {
     Card(
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        shape = RoundedCornerShape(15.dp), border = BorderStroke(1.dp, Color(0xFFDCE5F1))
+        colors = CardDefaults.cardColors(containerColor = VynkSurface),
+        shape = RoundedCornerShape(15.dp), border = BorderStroke(1.dp, VynkLine)
     ) {
         Column(Modifier.fillMaxWidth().padding(17.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-            Surface(color = Color(0xFFE6F0FF), shape = RoundedCornerShape(8.dp)) {
+            Surface(color = VynkBlueSoft, shape = RoundedCornerShape(8.dp)) {
                 Text("SUGERIDA", color = AzulAgenda, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp))
             }
             Text(item.nombre, color = MarinoAgenda, fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.titleMedium)
@@ -175,7 +189,7 @@ private fun TarjetaSugerida(item: ActividadSugerida) {
                 Icon(Icons.Filled.Place, null, Modifier.size(17.dp), tint = AzulAgenda)
                 Text(item.ubicacion, style = MaterialTheme.typography.bodySmall, color = GrisAgenda)
             }
-            if (item.motivo.isNotBlank()) Text(item.motivo, color = Color(0xFF315D9F), style = MaterialTheme.typography.bodyMedium)
+            if (item.motivo.isNotBlank()) Text(item.motivo, color = VynkBlue, style = MaterialTheme.typography.bodyMedium)
         }
     }
 }

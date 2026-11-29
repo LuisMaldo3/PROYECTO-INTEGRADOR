@@ -27,7 +27,7 @@ object ResultadosCompetenciasApi {
             conexion.setRequestProperty("Accept", "application/json")
             if (token.isNotBlank()) conexion.setRequestProperty("Authorization", "Bearer $token")
             val status = conexion.responseCode
-            if (status !in 200..299) throw IllegalStateException("No se pudieron cargar resultados oficiales (HTTP $status).")
+            if (status !in 200..299) throw IllegalStateException(mensajeHttp("No se pudieron cargar resultados oficiales", status))
             val json = JSONObject(conexion.inputStream.bufferedReader().use { it.readText() })
             val lista = json.optJSONArray("resultados") ?: return@withContext emptyList()
             (0 until lista.length()).map { indice -> parsear(lista.getJSONObject(indice)) }

@@ -19,6 +19,9 @@ const ICONOS = new Map([
   ['deportes', 'pulso'],
   ['gastronomia', 'cubiertos'],
   ['concursos', 'premio'],
+  ['conferencias', 'libros'],
+  ['arte', 'destellos'],
+  ['cultura', 'mascaras'],
 ])
 
 export function iconoDeInteres(id) {

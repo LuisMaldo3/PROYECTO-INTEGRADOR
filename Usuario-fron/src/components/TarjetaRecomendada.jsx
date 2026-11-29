@@ -1,25 +1,49 @@
 import { claveArea } from '../services/areas'
-import { nombreDia, rangoHoras } from '../services/presentacion'
-import { cabeEnHorario, descripcionCompatibilidad } from '../services/compatibilidadHorario'
-export function TarjetaRecomendada({ actividad, posicion, onDescartar, deshabilitado = false }) {
-  const a = actividad
-  return <article className="rec-tarjeta" data-area={claveArea(a.areaTecsup)}>
-    <div className="rec-tarjeta__meta"><span className="rec-rank">Sugerencia {posicion}</span><span className="rec-tarjeta__cupos">{a.cuposDisponibles == null ? 'Cupos por confirmar' : `${a.cuposDisponibles} cupos`}</span></div>
-    <h3>{a.nombre}</h3><p className="rec-desc">{a.descripcion || 'Actividad publicada en VYNK.'}</p>
-    <div className="rec-datos"><span>{a.fecha ? nombreDia(a.fecha) : 'Fecha por confirmar'}</span><span>{rangoHoras(a.horaInicio, a.horaFin)}</span>{a.areaTecsup && <span className="vynk-tarjeta-area">{a.areaTecsup}</span>}</div>
-    {cabeEnHorario(a) && <div className="rec-compatible" aria-label="Actividad compatible con tu horario confirmado">
-      <strong>Cabe en tu horario</strong>
-      <small>{descripcionCompatibilidad(a)}</small>
-      {a.motivoHorario && <span>{a.motivoHorario}</span>}
-    </div>}
-    <div className="rec-motivo"><strong>Por qué te la sugerimos</strong><p>{a.motivo || 'Actividad publicada por Tecsup.'}</p></div>
-    <a className="vynk-up-card__action" href={`#/actividad?id=${encodeURIComponent(a.id)}`}>Ver detalles</a>
-    <div className="rec-tarjeta__pie">
-      <span className="rec-tarjeta__nota" />
-      <button type="button" className="rec-descartar" onClick={onDescartar} disabled={deshabilitado} aria-label={`No me interesa ${a.nombre}`}>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
-        No me interesa
-      </button>
+import { bloqueDia, estadoCupos, estiloCategoria, nombreDia, rangoHoras } from '../services/presentacion'
+import { cabeEnHorario } from '../services/compatibilidadHorario'
+import { urlImagenActividad, creditoPortada, imagenTematicaActividad } from '../services/portadaActividad'
+import { enlaceActividad } from './DetalleActividad'
+import Icono from './Iconos'
+
+/**
+ * Sugerencia de «Para ti» con el mismo diseño que el catálogo (portada, fecha, color del área), más el motivo
+ * y un sello de horario: verde si cabe en tus horas libres, ámbar si hay que revisarlo.
+ */
+export function TarjetaRecomendada({ actividad: a, onDescartar, deshabilitado = false }) {
+  const categoria = estiloCategoria({ id: a.categoriaId })
+  const cupos = estadoCupos(a.cuposDisponibles)
+  const foto = urlImagenActividad(a) || imagenTematicaActividad(a)
+  const credito = creditoPortada(a)
+  const lugar = typeof a.ubicacion === 'string' ? a.ubicacion : a.ubicacion?.nombre || 'Ubicación por confirmar'
+  const cabe = cabeEnHorario(a)
+  const esCompetencia = a.tipoActividad === 'competencia'
+  return <article className="vynk-up-card rec-card" data-area={claveArea(a.areaTecsup)}>
+    <a href={enlaceActividad(a.id)} className="vynk-up-card__media" tabIndex={-1} aria-hidden="true">
+      <img src={foto} onError={e => { e.currentTarget.onerror = null; e.currentTarget.src = imagenTematicaActividad(a) }} alt="" loading="lazy" />
+      <span className="vynk-up-card__date"><strong>{a.fecha?.slice(8, 10) || '—'}</strong>{bloqueDia(a.fecha)?.mes || ''}</span>
+    </a>
+    {credito && <a href={credito.url} className="vynk-up-card__credit" target="_blank" rel="noopener noreferrer">{credito.texto}</a>}
+    <div className="vynk-up-card__cuerpo">
+      <div className="vynk-up-card__top">
+        <span className={`categoria categoria--${esCompetencia ? 'concurso' : categoria.clase}`}>{esCompetencia ? 'Competencia' : categoria.nombre}</span>
+        <span className={`cupos cupos--${cupos.tono}`}>{cupos.texto}</span>
+      </div>
+      <h3><a className="vynk-up-card__link" href={enlaceActividad(a.id)}>{a.nombre}</a></h3>
+      {a.areaTecsup && <span className="vynk-tarjeta-area">{a.areaTecsup}</span>}
+      <div className="vynk-up-card__info">
+        <span><Icono nombre="calendario" tamano={16}/>{nombreDia(a.fecha)} · {rangoHoras(a.horaInicio, a.horaFin)}</span>
+        <span><Icono nombre="ubicacion" tamano={16}/>{lugar}</span>
+      </div>
+      <p className={`rec-card__sello ${cabe ? 'rec-card__sello--ok' : 'rec-card__sello--revisar'}`}>
+        {cabe ? 'Cabe en tus horas libres' : 'Revisa tu horario'}
+      </p>
+      {a.motivo && <p className="rec-card__motivo">{a.motivo}</p>}
+      <div className="rec-card__acciones">
+        <a className="vynk-up-btn vynk-up-btn--primary" href={enlaceActividad(a.id)}>Ver detalles</a>
+        <button type="button" className="rec-card__descartar" onClick={onDescartar} disabled={deshabilitado} aria-label={`No me interesa ${a.nombre}`}>
+          No me interesa
+        </button>
+      </div>
     </div>
   </article>
 }

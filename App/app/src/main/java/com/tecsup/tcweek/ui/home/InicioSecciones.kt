@@ -6,6 +6,7 @@ import com.tecsup.tcweek.ui.catalog.portadaTematica
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -70,6 +71,13 @@ import com.tecsup.tcweek.ui.theme.VynkOk
 import com.tecsup.tcweek.ui.theme.VynkSky
 import com.tecsup.tcweek.ui.theme.VynkSubtle
 import com.tecsup.tcweek.ui.theme.VynkWarn
+import com.tecsup.tcweek.ui.theme.VynkSobreMarca
+import com.tecsup.tcweek.ui.theme.VynkSobreTinta
+import com.tecsup.tcweek.ui.theme.VynkSurface
+import com.tecsup.tcweek.ui.theme.VynkAzulMarca
+import com.tecsup.tcweek.ui.theme.VynkBrand
+import com.tecsup.tcweek.ui.theme.VynkBlueSoft
+import com.tecsup.tcweek.ui.theme.VynkLine
 
 private val ANCHO_TARJETA = 248.dp
 
@@ -88,12 +96,12 @@ fun SeccionMisProximas(proximas: List<ProximaInicio>?, ahora: Long, onAbrir: (St
         when {
             proximas == null -> CarruselEsqueleto()
             proximas.isEmpty() -> Row(
-                Modifier.fillMaxWidth().sombraSuave(RoundedCornerShape(18.dp), 4.dp).clip(RoundedCornerShape(18.dp))
-                    .background(Color.White).presionable(onClick = onExplorar).padding(16.dp),
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(VynkSurface)
+                    .border(1.dp, VynkLine, RoundedCornerShape(18.dp)).presionable(onClick = onExplorar).padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Box(Modifier.size(40.dp).clip(RoundedCornerShape(13.dp)).background(DegradadoVynk), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Filled.Search, null, tint = Color.White, modifier = Modifier.size(20.dp))
+                Box(Modifier.size(40.dp).clip(RoundedCornerShape(13.dp)).background(VynkBlueSoft), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Filled.Search, null, tint = VynkBlue, modifier = Modifier.size(20.dp))
                 }
                 Column(Modifier.weight(1f)) {
                     Text("No tienes más actividades por ahora", color = VynkNavy, fontWeight = FontWeight.Bold,
@@ -117,7 +125,7 @@ private fun TarjetaProximaInicio(p: ProximaInicio, ahora: Long, modifier: Modifi
     val forma = RoundedCornerShape(20.dp)
     val enCurso = p.enCurso(ahora)
     Column(
-        modifier.width(ANCHO_TARJETA).sombraSuave(forma, 6.dp).clip(forma).background(Color.White).presionable(onClick = onClick)
+        modifier.width(ANCHO_TARJETA).sombraSuave(forma, 6.dp).clip(forma).background(VynkSurface).presionable(onClick = onClick)
             .semantics { contentDescription = "Próxima: ${a.nombre}, ${p.cuando}" }
     ) {
         Box {
@@ -128,8 +136,8 @@ private fun TarjetaProximaInicio(p: ProximaInicio, ahora: Long, modifier: Modifi
                     .background(if (enCurso) VynkOk else Color.White).padding(horizontal = 10.dp, vertical = 5.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)
             ) {
-                if (enCurso) PuntoVivo(Color.White)
-                Text(if (enCurso) "Ahora" else textoFalta(p.empiezaEn, ahora), color = if (enCurso) Color.White else VynkNavy,
+                if (enCurso) PuntoVivo(VynkSobreTinta)
+                Text(if (enCurso) "Ahora" else textoFalta(p.empiezaEn, ahora), color = if (enCurso) VynkSobreTinta else VynkBrand,
                     style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
             }
         }
@@ -178,9 +186,9 @@ private fun TarjetaDestacada(d: DestacadaInicio, modifier: Modifier = Modifier, 
         Box(Modifier.matchParentSize().background(Brush.verticalGradient(0.25f to Color.Transparent, 1f to Color(0xE60B2A5B))))
         Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             val (icono, fondo) = when (d.destacadaPor) {
-                "Competencia" -> Icons.Filled.EmojiEvents to Color(0xFF7C3AED)
-                "Para ti" -> Icons.Filled.AutoAwesome to VynkBlue
-                else -> Icons.Filled.Campaign to VynkNavy
+                "Competencia" -> Icons.Filled.EmojiEvents to Color(0xFFC26A00)
+                "Para ti" -> Icons.Filled.AutoAwesome to VynkAzulMarca
+                else -> Icons.Filled.Campaign to VynkBrand
             }
             Row(Modifier.clip(RoundedCornerShape(50)).background(fondo).padding(horizontal = 10.dp, vertical = 5.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -194,7 +202,7 @@ private fun TarjetaDestacada(d: DestacadaInicio, modifier: Modifier = Modifier, 
                 fontWeight = FontWeight.Bold)
             Text(a.nombre, color = Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold,
                 maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (a.ubicacion.isNotBlank()) Text(a.ubicacion, color = Color(0xFFD6E4F7), style = MaterialTheme.typography.bodySmall,
+            if (a.ubicacion.isNotBlank()) Text(a.ubicacion, color = VynkSobreMarca, style = MaterialTheme.typography.bodySmall,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
@@ -205,12 +213,13 @@ private fun TarjetaDestacada(d: DestacadaInicio, modifier: Modifier = Modifier, 
 fun SeccionAvisos(avisos: List<AvisoInicio>?) {
     var abierto by remember { mutableStateOf<AvisoInicio?>(null) }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        TituloSeccion("Avisos de Tecsup")
+        TituloSeccion("Avisos")
         when {
             avisos == null -> CarruselEsqueleto()
             avisos.isEmpty() -> Text("No hay avisos por ahora. Cuando administración publique uno, aparecerá aquí.",
                 color = VynkMuted, style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color.White).padding(16.dp))
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(VynkSurface)
+                    .border(1.dp, VynkLine, RoundedCornerShape(18.dp)).padding(16.dp))
             else -> LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(end = 4.dp)) {
                 itemsIndexed(avisos, key = { _, v -> v.id.ifBlank { v.titulo } }) { i, aviso ->
                     TarjetaAviso(aviso, Modifier.aparecer(i)) { abierto = aviso }
@@ -235,7 +244,7 @@ private fun ImagenAviso(aviso: AvisoInicio, alto: androidx.compose.ui.unit.Dp) {
 private fun TarjetaAviso(aviso: AvisoInicio, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val forma = RoundedCornerShape(20.dp)
     Column(
-        modifier.width(ANCHO_TARJETA).sombraSuave(forma, 6.dp).clip(forma).background(Color.White).presionable(onClick = onClick)
+        modifier.width(ANCHO_TARJETA).sombraSuave(forma, 6.dp).clip(forma).background(VynkSurface).presionable(onClick = onClick)
             .semantics { contentDescription = "Aviso: ${aviso.titulo}" }
     ) {
         ImagenAviso(aviso, 118.dp)
@@ -265,7 +274,7 @@ private fun DialogoAviso(aviso: AvisoInicio, onCerrar: () -> Unit) {
             }
         },
         confirmButton = { TextButton(onClick = onCerrar) { Text("Cerrar") } },
-        containerColor = Color.White, shape = RoundedCornerShape(20.dp)
+        containerColor = VynkSurface, shape = RoundedCornerShape(20.dp)
     )
 }
 

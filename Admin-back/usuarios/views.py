@@ -8,6 +8,7 @@ from . import mongo, roles, servicio
 from .permisos import exigir_permiso
 from .auth import exigir_admin
 from .vistas_util import CAMPOS_PUBLICOS, a_json, buscar_por_id
+from actividades import departamentos
 
 
 @require_GET
@@ -120,10 +121,20 @@ def verificar_area_usuario(request, usuario_id):
     usuario = buscar_por_id(mongo.usuarios(), usuario_id, {"_id": 1})
     if not usuario:
         return JsonResponse({"mensaje": "Usuario no encontrado"}, status=404)
-    nuevo = {"areaTecsup": area, "areaVerificada": bool(area),
+    # Al verificarla el administrador, deja de ser un área «elegida por el estudiante».
+    nuevo = {"areaTecsup": area, "areaVerificada": bool(area), "areaDeclarada": False,
              "areaActualizadaPor": str(request.admin_id), "areaActualizadaEn": datetime.now(timezone.utc)}
     mongo.usuarios().update_one({"_id": usuario["_id"]}, {"$set": nuevo})
     # Inscripciones previas no deben conservar afiliaciones distintas tras una verificación.
-    mongo.inscripciones().update_many({"estudianteId": str(usuario["_id"]), "estado": "inscrita"},
-                                       {"$set": {"areaTecsup": area, "areaVerificada": bool(area)}})
+    estudiante = str(usuario["_id"])
+    mongo.inscripciones().update_many(
+        {"estudianteId": estudiante, "estado": "inscrita", "rolEquipo": {"$ne": "departamento"}},
+        {"$set": {"areaTecsup": area, "areaVerificada": bool(area)}})
+    # En las competencias por departamentos también se le cambia de equipo: si no, quedaría en el equipo de
+    # un departamento con el área de otro y sus puntos se sumarían mal.
+    depto = departamentos.por_area_tecsup(area)
+    mongo.inscripciones().update_many(
+        {"estudianteId": estudiante, "estado": "inscrita", "rolEquipo": "departamento"},
+        {"$set": {"areaTecsup": area, "areaVerificada": bool(area),
+                  "equipoId": depto["id"] if depto else None, "nombreEquipo": depto["nombre"] if depto else None}})
     return JsonResponse(a_json(buscar_por_id(mongo.usuarios(), usuario_id, CAMPOS_PUBLICOS)))

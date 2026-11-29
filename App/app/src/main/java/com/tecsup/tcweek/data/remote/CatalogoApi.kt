@@ -85,7 +85,7 @@ object CatalogoApi {
                 throw IllegalStateException(when (status) {
                     401, 403 -> "Tu sesión no tiene acceso a las actividades. Inicia sesión nuevamente."
                     400 -> "Uno de los filtros no es válido."
-                    else -> "No se pudo consultar la actividad (HTTP $status)."
+                    else -> mensajeHttp("No se pudo consultar la actividad", status)
                 })
             }
             JSONObject(conn.inputStream.bufferedReader().use { it.readText() })

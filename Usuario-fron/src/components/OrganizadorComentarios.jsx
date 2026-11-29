@@ -32,15 +32,14 @@ export function OrganizadorComentarios({ token, actividadId }) {
 
   return <section className="comentarios-actividad comentarios-actividad--organizador" aria-labelledby="comentarios-resumen-titulo">
     <div className="comentarios-actividad__cabecera">
-      <div><span className="comentarios-actividad__eyebrow">US-62 · US-63</span>
-        <h3 id="comentarios-resumen-titulo">Comentarios de participantes</h3>
-        <p>Conoce las opiniones recibidas y los temas más mencionados.</p></div>
+      <div>
+        <h3 id="comentarios-resumen-titulo">Comentarios de participantes</h3></div>
       <button type="button" className="org-boton org-boton--primario" disabled={estadisticas.cargando || analisis.cargando || !estadisticas.total}
         onClick={generar}>{analisis.cargando ? 'Analizando…' : 'Generar con IA'}</button>
     </div>
-    {estadisticas.cargando ? <p role="status">Consultando comentarios…</p> : <p className="comentarios-actividad__indicador"><strong>{estadisticas.total}</strong> comentarios recibidos</p>}
+    {estadisticas.cargando ? <p role="status">Consultando comentarios…</p> : estadisticas.total > 0 && <p className="comentarios-actividad__indicador"><strong>{estadisticas.total}</strong> {estadisticas.total === 1 ? 'comentario recibido' : 'comentarios recibidos'}</p>}
     {estadisticas.error && <p role="alert" className="comentarios-actividad__error">{estadisticas.error}</p>}
-    {!estadisticas.cargando && !estadisticas.total && !estadisticas.error && <p>Cuando los estudiantes inscritos comenten, podrás generar el resumen.</p>}
+    {!estadisticas.cargando && !estadisticas.total && !estadisticas.error && <p className="comentarios-actividad__vacio">Aún no hay comentarios. Cuando los inscritos comenten, podrás resumirlos con IA.</p>}
     <div aria-live="polite">
       {analisis.cargando && <p role="status">Gemini está analizando los comentarios sin datos de identificación…</p>}
       {analisis.error && <p role="alert" className="comentarios-actividad__error">{analisis.error}</p>}

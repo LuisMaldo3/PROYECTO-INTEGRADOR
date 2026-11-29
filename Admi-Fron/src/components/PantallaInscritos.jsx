@@ -12,6 +12,7 @@ export default function PantallaInscritos({ token, onSesionExpirada }) {
   const { datos, cargando, error, recargar } = useInscritosPorActividad({ token, onSesionExpirada })
   const [filtro, setFiltro] = useState('todas')
   const [orden, setOrden] = useState('mas')
+  const [vistaDatos, setVistaDatos] = useState('tabla')
   const [busqueda, setBusqueda] = useState('')
 
   const visibles = useMemo(
@@ -25,7 +26,7 @@ export default function PantallaInscritos({ token, onSesionExpirada }) {
       <header className="pagina__cabecera">
         <div>
           <h1>Inscritos por actividad</h1>
-          <p>Cuántas personas se inscribieron en cada actividad y, en competencias por equipos, cuántos equipos están completos.</p>
+          <p>Inscripciones por actividad y equipos completos.</p>
         </div>
         <div className="pagina__acciones">
           {datos.generadoEn && <span className="inscritos__hora">Actualizado {horaActualizacion(datos.generadoEn)}</span>}
@@ -36,10 +37,10 @@ export default function PantallaInscritos({ token, onSesionExpirada }) {
       </header>
 
       <dl className="cifras" aria-label="Resumen de inscritos">
-        <div><dt>Personas inscritas</dt><dd>{cifra(t?.personasInscritas)}</dd></div>
-        <div><dt>Equipos completos</dt><dd>{cifra(t?.equiposCompletos)}{t?.equiposRegistrados > 0 && <small> de {t.equiposRegistrados}</small>}</dd></div>
-        <div><dt>Actividades</dt><dd>{cifra(t?.actividades)}</dd></div>
-        <div><dt>Sin inscritos</dt><dd>{cifra(t?.sinInscritos)}</dd></div>
+        <div><dt><span className="cifra__icono" data-icono="inscritos" aria-hidden="true"><Icono nombre="inscritos" tam={16} /></span>Personas inscritas</dt><dd>{cifra(t?.personasInscritas)}</dd></div>
+        <div><dt><span className="cifra__icono" data-icono="usuarios" aria-hidden="true"><Icono nombre="usuarios" tam={16} /></span>Equipos completos</dt><dd>{cifra(t?.equiposCompletos)}{t?.equiposRegistrados > 0 && <small> de {t.equiposRegistrados}</small>}</dd></div>
+        <div><dt><span className="cifra__icono" data-icono="check" aria-hidden="true"><Icono nombre="check" tam={16} /></span>Actividades</dt><dd>{cifra(t?.actividades)}</dd></div>
+        <div><dt><span className="cifra__icono" data-icono="alerta" aria-hidden="true"><Icono nombre="alerta" tam={16} /></span>Sin inscritos</dt><dd>{cifra(t?.sinInscritos)}</dd></div>
       </dl>
 
       {error && <p className="aviso aviso--error" role="alert"><Icono nombre="alerta" tam={18} />{error}
@@ -57,18 +58,22 @@ export default function PantallaInscritos({ token, onSesionExpirada }) {
             {ORDENES.map((o) => <option key={o.id} value={o.id}>{o.titulo}</option>)}
           </select>
         </label>
+        <div className="pestanas" role="group" aria-label="Forma de ver los datos">
+          <button type="button" className={vistaDatos === 'tabla' ? 'pestana pestana--activa' : 'pestana'} aria-pressed={vistaDatos === 'tabla'} onClick={() => setVistaDatos('tabla')}><Icono nombre="tabla" tam={15} />Tabla</button>
+          <button type="button" className={vistaDatos === 'grafico' ? 'pestana pestana--activa' : 'pestana'} aria-pressed={vistaDatos === 'grafico'} onClick={() => setVistaDatos('grafico')}><Icono nombre="tendencia" tam={15} />Gráfico</button>
+        </div>
       </div>
 
       {cargando && !t && <div className="cargando" role="status">Cargando inscritos…</div>}
       {!cargando && !error && visibles.length === 0 && <div className="vacio"><Icono nombre="usuarios" tam={28} /><p>{datos.actividades.length ? 'No hay actividades con ese filtro.' : 'Todavía no hay actividades registradas.'}</p></div>}
 
       {visibles.length > 0 && <>
-        <section className="tarjeta inscritos__grafico" aria-labelledby="inscritos-grafico">
-          <h2 id="inscritos-grafico">Gráfico</h2>
+        {vistaDatos === 'grafico' && <section className="tarjeta inscritos__grafico" aria-labelledby="inscritos-grafico">
+          <h2 id="inscritos-grafico">Inscritos por actividad</h2>
           <GraficoInscritos actividades={visibles} />
-        </section>
+        </section>}
 
-        <section className="tabla-envoltura" aria-label="Detalle de inscritos por actividad">
+        {vistaDatos === 'tabla' && <section className="tabla-envoltura" aria-label="Detalle de inscritos por actividad">
           <table className="tabla tabla--inscritos">
             <thead>
               <tr>
@@ -93,7 +98,7 @@ export default function PantallaInscritos({ token, onSesionExpirada }) {
               ))}
             </tbody>
           </table>
-        </section>
+        </section>}
       </>}
     </section>
   )

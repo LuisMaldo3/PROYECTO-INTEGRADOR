@@ -27,7 +27,7 @@ object RecomendacionesApi {
                     401 -> "Tu sesion expiro. Inicia sesion de nuevo."
                     403 -> "No tienes permiso para modificar recomendaciones."
                     404 -> "Actualiza Spring Boot para poder descartar recomendaciones."
-                    else -> "No se pudo guardar tu preferencia (HTTP $codigo)."
+                    else -> mensajeHttp("No se pudo guardar tu preferencia", codigo)
                 }
                 throw IllegalStateException(mensaje)
             }
@@ -43,7 +43,7 @@ object RecomendacionesApi {
     suspend fun cargar(token: String): RespuestaRecomendaciones = withContext(Dispatchers.IO) {
         val conn = URL(Servidor.DIRECCION.trimEnd('/') + "/api/recomendaciones").openConnection() as HttpURLConnection
         try {
-            conn.requestMethod = "GET"; conn.connectTimeout = 8000; conn.readTimeout = 24000
+            conn.requestMethod = "GET"; conn.connectTimeout = 8000; conn.readTimeout = 60000
             conn.setRequestProperty("Authorization", "Bearer $token"); conn.setRequestProperty("Accept", "application/json")
             val status = conn.responseCode
             if (status !in 200..299) {
@@ -51,7 +51,7 @@ object RecomendacionesApi {
                     401 -> "Sesión expirada. Inicia sesión."
                     404 -> "El backend todavía no tiene /api/recomendaciones. Actualiza Spring Boot."
                     503 -> "MongoDB no responde. Revisa la conexión del backend."
-                    else -> "Error al cargar recomendaciones (HTTP $status)"
+                    else -> mensajeHttp("Error al cargar recomendaciones", status)
                 }
                 throw IllegalStateException(motivo)
             }

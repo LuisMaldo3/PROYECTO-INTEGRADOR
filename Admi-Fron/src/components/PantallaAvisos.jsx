@@ -58,13 +58,13 @@ export default function PantallaAvisos({ token, onSesionExpirada }) {
 
   return <section className="avisos-pagina">
     <header className="pagina__cabecera">
-      <div><h1>Avisos</h1><p>Los avisos publicados aparecen en el Inicio de la web y de la app de estudiantes.</p></div>
+      <div><h1>Avisos</h1><p>Comunicados que se muestran en el inicio de la web y la app.</p></div>
       <div className="pagina__acciones"><button className="boton boton--claro" type="button" onClick={cargar} disabled={cargando}><Icono nombre="actualizar" tam={17}/>Actualizar</button></div>
     </header>
     <dl className="cifras" aria-label="Resumen de avisos">
-      <div><dt>Publicados</dt><dd>{cargando ? '—' : publicados.length}</dd></div>
-      <div><dt>Programados</dt><dd>{cargando ? '—' : programados.length}</dd></div>
-      <div><dt>Total</dt><dd>{cargando ? '—' : avisos.length}</dd></div>
+      <div><dt><span className="cifra__icono" data-icono="check" aria-hidden="true"><Icono nombre="check" tam={16} /></span>Publicados</dt><dd>{cargando ? '—' : publicados.length}</dd></div>
+      <div><dt><span className="cifra__icono" data-icono="reloj" aria-hidden="true"><Icono nombre="reloj" tam={16} /></span>Programados</dt><dd>{cargando ? '—' : programados.length}</dd></div>
+      <div><dt><span className="cifra__icono" data-icono="calendario" aria-hidden="true"><Icono nombre="calendario" tam={16} /></span>Total</dt><dd>{cargando ? '—' : avisos.length}</dd></div>
     </dl>
     {error && <p role="alert" className="aviso aviso--error"><Icono nombre="alerta" tam={18}/>{error}</p>}
     {exito && <p role="status" className="aviso aviso--ok"><Icono nombre="check" tam={18}/>{exito}</p>}

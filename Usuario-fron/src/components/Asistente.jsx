@@ -15,7 +15,7 @@ const EJEMPLOS = [
   { texto: '¿Dónde se realizará una actividad?', icono: 'ubicacion' },
   { texto: '¿Qué requisitos tiene el taller de robótica?', icono: 'pregunta' },
 ]
-const SALUDO = { rol: 'asistente', contenido: 'Hola, soy el asistente de VYNK. Pregúntame por fechas, horarios, lugares, cupos o requisitos de las actividades.' }
+const SUGERENCIAS_INICIO = ['¿Qué actividades hay mañana?', '¿Qué deportes hay después de las 3?', '¿Dónde se realizará una actividad?', '¿Qué requisitos tiene el taller de robótica?']
 
 /** Iconografía propia, ligera: no requiere instalar bibliotecas. */
 function Icono({ nombre, tamaño = 21 }) {
@@ -110,28 +110,35 @@ export function Asistente() {
     } catch (e) { setError(e.message || 'No fue posible borrar el historial.') }
     finally { setReiniciando(false) }
   }
-  return <section className="v-asistente" aria-label="Asistente de horarios">
-    <div className="v-asistente-grid">
-      <aside className="v-asistente-side" aria-label="Preguntas sugeridas">
-        <div className="v-asistente-side__cab"><h3>Preguntas frecuentes</h3><p>Toca una para enviarla.</p></div>
-        <div className="v-asistente-ejemplos">
-          {EJEMPLOS.map(e => <button key={e.texto} type="button" onClick={() => enviar(e.texto)} disabled={cargando || sincronizando || reiniciando}>
-            <span className="v-asistente-ejemplos__icono"><Icono nombre={e.icono} /></span>
-            <span className="v-asistente-ejemplos__texto">{e.texto}</span>
-            <Icono nombre="flecha" tamaño={17} />
-          </button>)}
+  const ocupado = cargando || sincronizando || reiniciando
+  const tono = ocupado ? 'ocupado' : error ? 'error' : 'ok'
+  return <section className="ia" aria-label="Asistente de horarios">
+    <div className="ia-marco">
+      <aside className="ia-lateral" aria-label="Preguntas sugeridas">
+        <div className="ia-lateral__cab"><h3>Sugerencias</h3><p>Toca una para preguntar.</p></div>
+        <ul className="ia-sugerencias">
+          {EJEMPLOS.map(e => <li key={e.texto}><button type="button" onClick={() => enviar(e.texto)} disabled={ocupado}>
+            <span className="ia-sugerencias__icono"><Icono nombre={e.icono} tamaño={16} /></span>
+            <span>{e.texto}</span>
+          </button></li>)}
+        </ul>
+        <div className="ia-lateral__pie">
+          {import.meta.env.DEV && <div className="ia-diagnostico">
+            <button type="button" onClick={verificar} disabled={verificando}><Icono nombre="conexion" tamaño={15}/>{verificando ? 'Comprobando…' : 'Comprobar conexiones'}</button>
+            {diagnostico && <p role="status">{diagnostico.mongodb === 'conectado' ? 'MongoDB conectado' : 'MongoDB sin conexión'} · {diagnostico.actividadesPublicadas} actividades · Gemini {diagnostico.geminiConfigurado ? 'configurado' : 'sin configurar'}</p>}
+            {diagnosticoError && <p role="alert">{diagnosticoError}</p>}
+          </div>}
+          <p className="ia-confianza"><Icono nombre="escudo" tamaño={16}/><span><strong>Datos oficiales</strong>Solo usa las actividades publicadas por Tecsup.</span></p>
         </div>
-        {import.meta.env.DEV && <div className="v-asistente-diagnostico">
-          <button type="button" onClick={verificar} disabled={verificando}><Icono nombre="conexion" tamaño={17}/>{verificando ? 'Comprobando…' : 'Comprobar conexiones'}</button>
-          {diagnostico && <p role="status">{diagnostico.mongodb === 'conectado' ? '✓ MongoDB conectado' : '⚠ MongoDB sin conexión'} · {diagnostico.actividadesPublicadas} actividades · Gemini {diagnostico.geminiConfigurado ? 'configurado' : 'sin configurar'}</p>}
-          {diagnosticoError && <p role="alert">{diagnosticoError}</p>}
-        </div>}
-        <div className="v-asistente-fuente"><span className="v-asistente-fuente__icono"><Icono nombre="escudo" tamaño={21}/></span><div><strong>Responde con datos oficiales</strong><small>Solo usa las actividades publicadas por Tecsup.</small></div></div>
       </aside>
-      <div className="v-asistente-chat">
-        <header className="v-asistente-chat__header"><div className="v-asistente-chat__logo" aria-hidden="true"><Icono nombre="estrella" tamaño={23}/></div><div className="v-asistente-chat__identidad"><h3>Asistente de VYNK</h3><p><span className="v-asistente-online" />{estado}</p></div><button className="v-asistente-reset" type="button" onClick={limpiar} disabled={cargando || sincronizando || reiniciando || mensajes.length === 0} title="Borrar la conversación en todos tus dispositivos"><Icono nombre="mas" tamaño={19}/> Nueva conversación</button></header>
-        <MensajesChat mensajes={mensajes.length ? mensajes : [SALUDO]} texto={texto} onTexto={setTexto} onEnviar={() => enviar()} cargando={cargando || sincronizando || reiniciando} deshabilitado={!correo || sincronizando || reiniciando} />
-        {error && <div className="v-asistente-error" role="alert">{error} <button type="button" onClick={() => setError('')}>Cerrar</button></div>}
+      <div className="ia-chat">
+        <header className="ia-cab">
+          <span className="ia-marca" aria-hidden="true"><Icono nombre="estrella" tamaño={20}/></span>
+          <div className="ia-cab__texto"><h2>Asistente VYNK</h2><p className="ia-estado" data-tono={tono}><i aria-hidden="true" />{estado}</p></div>
+          <button className="ia-nueva" type="button" onClick={limpiar} disabled={ocupado || mensajes.length === 0} title="Borrar la conversación en todos tus dispositivos"><Icono nombre="mas" tamaño={16}/><span>Nueva conversación</span></button>
+        </header>
+        <MensajesChat mensajes={mensajes} texto={texto} onTexto={setTexto} onEnviar={() => enviar()} cargando={ocupado} deshabilitado={!correo || sincronizando || reiniciando}
+          sugerencias={SUGERENCIAS_INICIO} onSugerencia={enviar} error={error} onCerrarError={() => setError('')} />
       </div>
     </div>
   </section>

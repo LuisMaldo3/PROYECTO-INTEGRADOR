@@ -34,7 +34,7 @@ export function OrganizadorSugerencias({ token, actividadId }) {
       <div className="org-sugerencias__cabecera">
         <div>
           <h3 id="org-sugerencias-titulo">Sugerencias para futuras actividades</h3>
-          <p>A partir de la participación, los comentarios y el resultado de esta actividad, Gemini propone mejoras para la próxima vez. Tú decides qué aplicar.</p>
+          <p>Ideas de mejora a partir de la participación y los comentarios.</p>
         </div>
         <button className="org-boton org-boton--primario" type="button" disabled={estado.cargando} onClick={pedirSugerencias}>
           {estado.cargando ? 'Pensando sugerencias…' : estado.sugerencias.length > 0 ? 'Volver a pedir sugerencias' : 'Pedir sugerencias con IA'}
@@ -61,7 +61,7 @@ export function OrganizadorSugerencias({ token, actividadId }) {
         {estado.aviso && <p className="org-ocupacion__nota" role={estado.sugerencias.length ? 'status' : 'alert'}>{estado.aviso}</p>}
 
         {!estado.cargando && !estado.error && !estado.aviso && estado.sugerencias.length === 0 && (
-          <p>Pulsa «Pedir sugerencias con IA» para ver propuestas de mejora para la próxima vez.</p>
+          <p className="org-analitica__pista">Aún no has pedido sugerencias.</p>
         )}
       </div>
     </section>

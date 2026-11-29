@@ -3,9 +3,11 @@
 # (id, nombre). El id es un texto fijo y legible; es lo que guarda cada actividad en ubicacionId.
 # Salen de la programación de la T&C Week 2026.
 UBICACIONES_INICIALES = [
-    ("auditorio", "Auditorio"),
     ("patio-central", "Patio central"),
-    ("polideportivo", "Polideportivo"),
+    ("auditorio", "Auditorio"),
+    ("cancha-a", "Cancha A"),
+    ("cancha-b", "Cancha B"),
+    ("cancha-c", "Cancha C (losa)"),
 ]
 
 

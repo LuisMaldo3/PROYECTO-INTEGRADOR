@@ -23,8 +23,13 @@ public class NombresUbicacion {
 
     /** Todas las ubicaciones (son pocas): se cargan una vez por ciclo. */
     public Map<String, String> cargar() {
+        return cargar("ubicaciones");
+    }
+
+    /** Nombres de un catálogo pequeño administrado por Django («ubicaciones», «categorias»): id → nombre. */
+    public Map<String, String> cargar(String coleccion) {
         Map<String, String> nombres = new HashMap<>();
-        for (Document u : mongo.find(new Query(), Document.class, "ubicaciones")) {
+        for (Document u : mongo.find(new Query(), Document.class, coleccion)) {
             Object nombre = u.get("nombre");
             if (nombre != null && !String.valueOf(nombre).isBlank())
                 nombres.put(String.valueOf(u.get("_id")), String.valueOf(nombre).strip());
@@ -42,5 +47,17 @@ public class NombresUbicacion {
         String encontrado = nombres.get(v);
         if (encontrado != null) return encontrado;
         return ObjectId.isValid(v) ? POR_CONFIRMAR : v;
+    }
+
+    /**
+     * Nombre de la categoría para la agenda. Las inscripciones guardan el código («vynk120-cat-1»): nunca se muestra;
+     * si el código ya no existe se responde vacío y la web y la app ponen «Actividad» o «Competencia».
+     */
+    public static String nombreCategoria(Map<String, String> nombres, String valor) {
+        String v = valor == null ? "" : valor.strip();
+        if (v.isEmpty() || "null".equals(v)) return "";
+        String encontrado = nombres.get(v);
+        if (encontrado != null) return encontrado;
+        return ObjectId.isValid(v) || v.matches("[a-z0-9_-]+") ? "" : v;
     }
 }

@@ -156,6 +156,8 @@ function App() {
       usuario={sesion.usuario}
       rol={rol}
       rutaActual={pantallaVisible?.menuActivo ?? rutaVisible}
+      rutaPagina={rutaVisible}
+      onSalir={salir}
       titulo={revisando ? 'Preparando tu experiencia' : permitida ? pantallaVisible?.titulo : undefined}
       descripcion={revisando ? 'Configurando tu inicio en VYNK.' : permitida ? pantallaVisible?.descripcion : undefined}
     >
