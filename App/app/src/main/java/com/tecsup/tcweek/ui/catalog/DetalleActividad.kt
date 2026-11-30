@@ -1,5 +1,6 @@
 package com.tecsup.tcweek.ui.catalog
 
+import androidx.compose.material.icons.filled.CheckCircle
 import com.tecsup.tcweek.data.remote.mensajeAmigable
 
 import com.tecsup.tcweek.ui.components.EstadoImagen
@@ -310,7 +311,7 @@ internal fun DialogoActividad(a: ActividadCatalogo, token: String, alCerrar: () 
                         when {
                             departamento == null && inscrito -> "Tu inscripción está confirmada; el organizador revisará tu departamento."
                             departamento == null -> "Elige tu departamento al inscribirte."
-                            !inscrito -> "Compites por tu departamento, según tu área de Tecsup."
+                            !inscrito -> "No tienes que elegir nada: ya sabemos tu departamento."
                             companeros == 0 -> "Eres el primer inscrito de tu departamento."
                             companeros == 1 -> "1 compañero inscrito en tu equipo."
                             else -> "$companeros compañeros inscritos en tu equipo."
@@ -356,7 +357,7 @@ internal fun DialogoActividad(a: ActividadCatalogo, token: String, alCerrar: () 
                                 inscrito -> "Cancelar inscripción"
                                 faltaElegir && elegido == null -> "Elige tu departamento"
                                 faltaElegir -> "Unirme a ${com.tecsup.tcweek.ui.theme.Departamentos.porId(elegido)?.nombre ?: "mi equipo"}"
-                                else -> "Inscribirme"
+                                else -> com.tecsup.tcweek.ui.theme.Departamentos.porId(departamento)?.takeIf { esEquipos }?.let { "Unirme a ${it.nombre}" } ?: "Inscribirme"
                             },
                             style = MaterialTheme.typography.labelLarge)
                     }
@@ -377,27 +378,57 @@ internal fun DialogoActividad(a: ActividadCatalogo, token: String, alCerrar: () 
 private fun textoOpcional(json: org.json.JSONObject?, campo: String): String? =
     if (json == null || json.isNull(campo)) null else json.optString(campo).ifBlank { null }
 
-/** Equipo del estudiante en una competencia por departamentos: escudo, nombre y una línea de ayuda. */
+/**
+ * Equipo del estudiante en una competencia por departamentos: franja con el color y el escudo del departamento,
+ * y una línea de ayuda (compañeros inscritos, etc.). Sin departamento, una tarjeta neutra.
+ */
 @Composable
 private fun FichaEquipoDepartamento(departamento: String?, nombre: String?, detalle: String) {
     val dep = com.tecsup.tcweek.ui.theme.Departamentos.porId(departamento)
-    val forma = RoundedCornerShape(16.dp)
-    Row(
-        Modifier.fillMaxWidth().clip(forma).background(VynkSurface).border(1.dp, VynkLine, forma).padding(14.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        if (dep != null) Image(painterResource(dep.escudo), contentDescription = "Escudo de ${dep.nombre}",
-            contentScale = ContentScale.Fit, modifier = Modifier.height(42.dp).width(36.dp))
-        else Box(Modifier.height(42.dp).width(36.dp).border(2.dp, VynkLine, RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp,
-            bottomStart = 18.dp, bottomEnd = 18.dp)), contentAlignment = Alignment.Center) {
-            Text("?", color = VynkSubtle, fontWeight = FontWeight.Bold)
-        }
-        Column(Modifier.weight(1f)) {
-            Text(if (dep != null) "TU EQUIPO" else "EQUIPO POR ASIGNAR", style = MaterialTheme.typography.labelSmall,
-                color = VynkSubtle, fontWeight = FontWeight.Bold)
-            Text(nombre ?: dep?.nombre ?: "Sin departamento todavía", style = MaterialTheme.typography.titleMedium,
-                color = VynkNavy, fontWeight = FontWeight.ExtraBold)
-            Text(detalle, style = MaterialTheme.typography.bodySmall, color = VynkMuted)
+    val forma = RoundedCornerShape(20.dp)
+    Column(Modifier.fillMaxWidth().clip(forma).background(VynkSurface).border(1.dp, VynkLine, forma)) {
+        if (dep != null) {
+            val fuerte = dep.color.fuerte
+            Row(
+                Modifier.fillMaxWidth()
+                    .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(
+                        androidx.compose.ui.graphics.lerp(fuerte, Color.Black, 0.5f),
+                        androidx.compose.ui.graphics.lerp(fuerte, Color.Black, 0.2f))))
+                    .padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Box(Modifier.size(62.dp).clip(RoundedCornerShape(18.dp)).background(Color.White.copy(alpha = 0.95f)),
+                    contentAlignment = Alignment.Center) {
+                    Image(painterResource(dep.escudo), contentDescription = "Escudo de ${dep.nombre}",
+                        contentScale = ContentScale.Fit, modifier = Modifier.size(46.dp))
+                }
+                Column(Modifier.weight(1f)) {
+                    Text("TU EQUIPO", color = Color.White.copy(alpha = 0.85f), fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+                    Text(dep.area, color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("Compites por tu departamento", color = Color.White.copy(alpha = 0.9f),
+                        style = MaterialTheme.typography.bodySmall)
+                }
+            }
+            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = VynkOk, modifier = Modifier.size(17.dp))
+                Text(detalle, color = VynkMuted, style = MaterialTheme.typography.bodySmall)
+            }
+        } else Row(
+            Modifier.fillMaxWidth().padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Box(Modifier.height(42.dp).width(36.dp).border(2.dp, VynkLine, RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp,
+                bottomStart = 18.dp, bottomEnd = 18.dp)), contentAlignment = Alignment.Center) {
+                Text("?", color = VynkSubtle, fontWeight = FontWeight.Bold)
+            }
+            Column(Modifier.weight(1f)) {
+                Text("EQUIPO POR ASIGNAR", style = MaterialTheme.typography.labelSmall, color = VynkSubtle, fontWeight = FontWeight.Bold)
+                Text(nombre ?: "Sin departamento todavía", style = MaterialTheme.typography.titleMedium,
+                    color = VynkNavy, fontWeight = FontWeight.ExtraBold)
+                Text(detalle, style = MaterialTheme.typography.bodySmall, color = VynkMuted)
+            }
         }
     }
 }

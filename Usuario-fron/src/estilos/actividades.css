@@ -310,3 +310,18 @@
 .inscripcion-cerrada { padding: 14px 16px; border: 1px solid var(--linea); border-radius: 14px; background: var(--superficie-2); }
 .inscripcion-cerrada strong { display: block; color: var(--titulo); }
 .inscripcion-cerrada p { margin: 4px 0 0; font-size: .88rem; color: var(--texto-2); }
+
+/* Tu equipo (competencias por departamentos): franja con el color del departamento. */
+.equipo-dep { margin-bottom: 12px; border: 1px solid var(--linea); border-radius: 18px; overflow: hidden; background: var(--superficie); }
+.equipo-dep__franja {
+  position: relative; overflow: hidden; display: flex; align-items: center; gap: 14px; padding: 16px; color: #fff;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--dep) 50%, #000) 0%, color-mix(in srgb, var(--dep) 80%, #000) 100%);
+}
+.equipo-dep__franja::after { content: ""; position: absolute; right: -36px; top: -36px; width: 150px; height: 150px; border-radius: 50%; background: rgba(255,255,255,.08); }
+.equipo-dep__escudo { flex: none; width: 62px; height: 62px; border-radius: 18px; background: rgba(255,255,255,.95); display: grid; place-items: center; }
+.equipo-dep__escudo .escudo { width: 44px; height: auto; }
+.equipo-dep__franja small { display: block; font-size: .7rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; opacity: .85; }
+.equipo-dep__franja strong { display: block; font-size: 1.2rem; line-height: 1.2; margin: 2px 0; }
+.equipo-dep__franja span { font-size: .82rem; opacity: .9; }
+.equipo-dep__nota { display: flex; align-items: center; gap: 8px; margin: 0; padding: 11px 14px; font-size: .85rem; color: var(--texto-2); }
+.equipo-dep__nota svg { color: var(--ok); flex: none; }

@@ -87,7 +87,7 @@ export default function DetalleUsuario({ token, usuarioId, onCerrar, onSesionExp
                 {usuario.areaVerificada && usuario.areaTecsup
                   ? <span className="area-celda"><span className="area-celda__punto" aria-hidden="true" />{usuario.areaTecsup}</span>
                   : <span className="area-celda area-celda--pendiente">Área sin verificar</span>}
-                {usuario.areaDeclarada && <span className="area-declarada" title="El estudiante la eligió al inscribirse en una competencia por departamentos">Elegida por el estudiante</span>}
+                {usuario.areaDeclarada && <span className="area-declarada" title="El estudiante la eligió al entrar por primera vez (o al inscribirse en una competencia)">Elegida por el estudiante</span>}
               </div>
             </div>
           </header>
@@ -111,7 +111,7 @@ export default function DetalleUsuario({ token, usuarioId, onCerrar, onSesionExp
               else setErrorArea(error.detalle || error.message || 'No se pudo verificar el área.')
             } finally { setGuardandoArea(false) } }}>
               <div className="ajuste__texto"><h3><label htmlFor="area-tecsup-usuario">Área de Tecsup</label></h3><p>{usuario.areaDeclarada
-                ? 'La eligió el estudiante al inscribirse. Revísala: si es correcta pulsa «Confirmar»; si no, elige la suya (también se le cambia de equipo en las competencias por departamentos).'
+                ? 'La eligió el estudiante al entrar por primera vez. Revísala: si es correcta pulsa «Confirmar»; si no, elige la suya (también se le cambia de equipo en las competencias por departamentos).'
                 : 'Sus puntos en competencias suman a esta área. Sin área verificada no suma.'}</p></div>
               <div className="ajuste__control ajuste__control--fila">
                 <select id="area-tecsup-usuario" value={areaElegida} onChange={e => setAreaElegida(e.target.value)} disabled={guardandoArea}>

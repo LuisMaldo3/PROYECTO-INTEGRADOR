@@ -7,6 +7,8 @@ import { DetalleActividad } from './components/DetalleActividad'
 import { ResultadosCompetencias } from './components/ResultadosCompetencias'
 import { Inicio } from './components/Inicio'
 import { Intereses } from './components/Intereses'
+import ElegirDepartamento from './components/ElegirDepartamento'
+import { consultarMiDepartamento } from './services/miDepartamentoService.js'
 import { Recomendaciones } from './components/Recomendaciones'
 import { OrganizadorActividades } from './components/OrganizadorActividades'
 import { OrganizadorDetalle } from './components/OrganizadorDetalle'
@@ -33,6 +35,8 @@ function App() {
   const hash = useHash()
   // El estado se consulta por token, no por dispositivo: cambiar de usuario no hereda el onboarding.
   const [inicioIntereses, setInicioIntereses] = useState({ token: null, estado: 'revisando' })
+  // Primer ingreso de un estudiante sin departamento: lo elige antes que nada (obligatorio).
+  const [pasoDepartamento, setPasoDepartamento] = useState({ token: null, estado: 'revisando', opciones: [] })
 
   // Al abrir la web con una sesión guardada, se pregunta al backend «quién soy»:
   // así el rol mostrado es el actual (el administrador pudo cambiarlo) y, si la
@@ -89,6 +93,21 @@ function App() {
     return () => ctrl.abort()
   }, [token])
 
+  useEffect(() => {
+    if (!token) return undefined
+    const ctrl = new AbortController()
+    consultarMiDepartamento(token, ctrl.signal)
+      .then(({ requerido, opciones }) => {
+        if (ctrl.signal.aborted) return
+        setPasoDepartamento({ token, estado: requerido && opciones.length ? 'pendiente' : 'listo', opciones })
+      })
+      .catch(() => {
+        // Sin conexión no se bloquea la web: al inscribirse en una competencia igual se le pedirá.
+        if (!ctrl.signal.aborted) setPasoDepartamento({ token, estado: 'listo', opciones: [] })
+      })
+    return () => ctrl.abort()
+  }, [token])
+
   // Si se cierra la sesión en otra pestaña, esta también vuelve al inicio de sesión
   // (el navegador avisa con el evento "storage" cuando otra pestaña borra los datos).
   useEffect(() => {
@@ -117,7 +136,9 @@ function App() {
   const rol = normalizarRol(sesion.usuario.rol)
   const { ruta, pantalla, estado } = resolverRuta(hash, rol)
   const revisando = inicioIntereses.token !== token || inicioIntereses.estado === 'revisando'
-  const primeraVez = !revisando && inicioIntereses.estado === 'primera-vez'
+    || pasoDepartamento.token !== token || pasoDepartamento.estado === 'revisando'
+  const pideDepartamento = !revisando && pasoDepartamento.estado === 'pendiente'
+  const primeraVez = !revisando && !pideDepartamento && inicioIntereses.estado === 'primera-vez'
   const terminarPersonalizacion = () => {
     setInicioIntereses({ token, estado: 'normal' })
     window.location.hash = '#/inicio'
@@ -130,12 +151,15 @@ function App() {
     localStorage.removeItem(claveOmitir)
     terminarPersonalizacion()
   }
-  const pantallaVisible = primeraVez ? pantallaDe('intereses') : pantalla
+  const pantallaVisible = primeraVez || pideDepartamento ? pantallaDe('intereses') : pantalla
   const rutaVisible = primeraVez ? 'intereses' : ruta
 
   let contenido
   if (revisando) {
     contenido = <p role="status" className="intereses__guia">Comprobando tus preferencias…</p>
+  } else if (pideDepartamento) {
+    contenido = <ElegirDepartamento token={sesion.token} opciones={pasoDepartamento.opciones} onSesionExpirada={salir}
+      onListo={() => setPasoDepartamento({ token, estado: 'listo', opciones: [] })} />
   } else if (primeraVez) {
     contenido = <Intereses token={sesion.token} onSesionExpirada={salir} primerIngreso onGuardado={guardarPersonalizacion} onOmitir={omitirPersonalizacion} />
   } else if (estado !== 'permitida') {
@@ -149,7 +173,7 @@ function App() {
     contenido = Seccion ? <Seccion token={sesion.token} correo={sesion.usuario.correo} usuario={sesion.usuario} /> : <PantallaVacia />
   }
 
-  const permitida = revisando || primeraVez || estado === 'permitida'
+  const permitida = revisando || primeraVez || pideDepartamento || estado === 'permitida'
 
   return (
     <Shell

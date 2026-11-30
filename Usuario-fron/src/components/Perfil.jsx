@@ -1,7 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { definirPassword } from '../services/authService'
 import { ResumenIntereses } from './ResumenIntereses'
 import { RolBadge } from './RolBadge'
+import Escudo from './Escudo'
+import { departamentoPorId } from '../services/departamentos'
+import { consultarMiDepartamento } from '../services/miDepartamentoService.js'
 import { useTema } from './useTema'
 
 /**
@@ -13,6 +16,15 @@ export function Perfil({ usuario, rol, token, onSalir }) {
   const [mensaje, setMensaje] = useState(null) // { tipo: 'ok' | 'error', texto }
   const [guardando, setGuardando] = useState(false)
   const [tema, cambiarTema] = useTema()
+  const [departamento, setDepartamento] = useState(undefined) // undefined = cargando, null = sin registrar
+
+  useEffect(() => {
+    const ctrl = new AbortController()
+    consultarMiDepartamento(token, ctrl.signal)
+      .then((e) => setDepartamento(e.departamento))
+      .catch(() => { if (!ctrl.signal.aborted) setDepartamento(null) })
+    return () => ctrl.abort()
+  }, [token])
 
   const guardar = async (e) => {
     e.preventDefault()
@@ -41,6 +53,23 @@ export function Perfil({ usuario, rol, token, onSalir }) {
           <p className="perfil-est__nota">Cuenta institucional de Tecsup</p>
         </div>
       </header>
+
+      {departamento !== undefined && (() => {
+        const dep = departamento && departamentoPorId(departamento.id)
+        return dep ? (
+          <section className="mi-dep" style={{ '--dep': dep.hex }} aria-label="Mi departamento">
+            <div className="mi-dep__cabeza">
+              <Escudo id={dep.id} tam={52} decorativo />
+              <div>
+                <small>Mi departamento</small>
+                <strong>{dep.area}</strong>
+                <span className="mi-dep__pildora">Compites con este equipo</span>
+              </div>
+            </div>
+            <p className="mi-dep__nota">Para cambiarlo, pídelo al administrador.</p>
+          </section>
+        ) : rol === 'usuario' ? <p className="perfil-est__nota">Tu departamento aún no está registrado: se te pedirá al inscribirte en una competencia.</p> : null
+      })()}
 
       <section className="perfil-est__tarjeta" aria-labelledby="perfil-preferencias">
         <h2 id="perfil-preferencias">Preferencias</h2>

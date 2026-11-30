@@ -1,5 +1,10 @@
 package com.tecsup.tcweek.ui.profile
 
+import com.tecsup.tcweek.ui.theme.VynkOkSoft
+import com.tecsup.tcweek.ui.theme.VynkOk
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.filled.CheckCircle
 import com.tecsup.tcweek.ui.theme.TemaApp
 import com.tecsup.tcweek.ui.theme.VynkSobreTinta
 
@@ -121,6 +126,7 @@ fun PerfilScreen(user: DatosDeEntrada, rol: String, onLogout: () -> Unit, onInte
         }
 
         Column(Modifier.fillMaxWidth().padding(16.dp).padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+            MiDepartamento(user.llave)
             SeccionPerfil("Mis intereses", Icons.Filled.Favorite) { ResumenIntereses(onElegir = onIntereses) }
             SeccionPerfil("Notificaciones", Icons.Filled.Notifications) { NotificacionesRecomendaciones(token = user.llave) }
             SeccionPerfil("Recordatorios en este teléfono", Icons.Filled.Alarm) { RecordatoriosPerfil() }
@@ -225,5 +231,62 @@ suspend fun cerrarSesionCompleta(context: Context) {
         throw e
     } catch (e: Exception) {
         Log.w("PerfilScreen", "No se pudo limpiar la cuenta de Google", e)
+    }
+}
+
+
+/** Departamento del estudiante con su escudo y su color: con él compite y suma puntos. Solo el administrador lo cambia. */
+@Composable
+private fun MiDepartamento(token: String) {
+    var estado by remember { mutableStateOf<com.tecsup.tcweek.data.remote.EstadoDepartamento?>(null) }
+    var fallo by remember { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(token) {
+        try { estado = com.tecsup.tcweek.data.remote.DepartamentoApi.estado(token) }
+        catch (e: kotlinx.coroutines.CancellationException) { throw e }
+        catch (_: Exception) { fallo = true }
+    }
+    val d = estado?.departamento
+    val color = d?.let { com.tecsup.tcweek.ui.theme.Departamentos.porId(it.id)?.color }
+    if (d == null || color == null) {
+        Text(
+            when {
+                fallo -> "No se pudo cargar tu departamento."
+                estado == null -> "Cargando…"
+                else -> "Aún no registrado: se te pedirá al inscribirte en una competencia."
+            },
+            color = VynkMuted, style = MaterialTheme.typography.bodyMedium
+        )
+        return
+    }
+    val forma = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
+    Column(Modifier.fillMaxWidth().clip(forma).border(1.dp, VynkLine, forma)) {
+        Row(
+            Modifier.fillMaxWidth()
+                .background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(color.suave, VynkSurface)))
+                .drawBehind { drawRect(color.fuerte, size = androidx.compose.ui.geometry.Size(5.dp.toPx(), size.height)) }
+                .padding(start = 18.dp, end = 14.dp, top = 14.dp, bottom = 14.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            androidx.compose.foundation.Image(
+                androidx.compose.ui.res.painterResource(escudoDe(d.id)), contentDescription = null, modifier = Modifier.size(52.dp)
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("MI DEPARTAMENTO", color = color.fuerte, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
+                Text(d.area, color = VynkNavy, fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.titleMedium)
+                Row(
+                    Modifier.padding(top = 4.dp).clip(androidx.compose.foundation.shape.CircleShape).background(VynkOkSoft)
+                        .padding(horizontal = 9.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = VynkOk, modifier = Modifier.size(13.dp))
+                    Text("Compites con este equipo", color = VynkOk, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Icon(Icons.Outlined.Lock, contentDescription = null, tint = VynkMuted, modifier = Modifier.size(15.dp))
+            Text("Para cambiarlo, pídelo al administrador.", color = VynkMuted, style = MaterialTheme.typography.bodySmall)
+        }
     }
 }

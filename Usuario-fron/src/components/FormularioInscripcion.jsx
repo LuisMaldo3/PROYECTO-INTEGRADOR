@@ -2,17 +2,32 @@ import { useEffect, useState } from 'react'
 import { hoyISO } from '../services/presentacion'
 import { cancelarInscripcion, inscribirme, verMiInscripcion } from '../services/inscripcionesService'
 import Escudo from './Escudo'
+import { departamentoPorId } from '../services/departamentos'
 
-/** Tarjeta del equipo: en las competencias por equipos, cada departamento de Tecsup es un equipo. */
+/** Tarjeta del equipo: en las competencias por equipos, cada departamento de Tecsup es un equipo (franja con su color). */
 function EquipoDepartamento({ departamento, nombre, detalle }) {
-  return (
+  const dep = departamentoPorId(departamento)
+  if (!dep) return (
     <div className="inscripcion-equipo">
-      {departamento ? <Escudo id={departamento} tam={40} decorativo /> : <span className="inscripcion-equipo__vacio" aria-hidden="true">?</span>}
+      <span className="inscripcion-equipo__vacio" aria-hidden="true">?</span>
       <div>
-        <small>{departamento ? 'Tu equipo' : 'Equipo por asignar'}</small>
-        <strong>{departamento ? nombre : 'Sin departamento todavía'}</strong>
+        <small>Equipo por asignar</small>
+        <strong>{nombre || 'Sin departamento todavía'}</strong>
         {detalle && <p>{detalle}</p>}
       </div>
+    </div>
+  )
+  return (
+    <div className="equipo-dep" style={{ '--dep': dep.hex }}>
+      <div className="equipo-dep__franja">
+        <span className="equipo-dep__escudo"><Escudo id={dep.id} tam={46} decorativo /></span>
+        <div>
+          <small>Tu equipo</small>
+          <strong>{dep.area}</strong>
+          <span>Compites por tu departamento</span>
+        </div>
+      </div>
+      {detalle && <p className="equipo-dep__nota"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>{detalle}</p>}
     </div>
   )
 }
@@ -87,7 +102,7 @@ export function FormularioInscripcion({ actividad }) {
   return <section className="vynk-detalle__registro" id="inscripcion" aria-labelledby="vynk-inscripcion-title">
     <div className="vynk-detalle__registro-head">
       <h2 id="vynk-inscripcion-title">{estado.inscrito ? 'Ya estás inscrito' : 'Inscripción'}</h2>
-      {esEquipo && !estado.inscrito && !inscripcionCerrada && <p>Compites por tu departamento. Solo confirma tu inscripción: quedarás en el equipo de tu área.</p>}
+      {esEquipo && !estado.inscrito && !inscripcionCerrada && <p>Compites por tu departamento. Solo confirma tu inscripción.</p>}
     </div>
 
     {estado.cargando ? <p role="status" className="vynk-up-message">Comprobando tu inscripción…</p>
@@ -111,14 +126,14 @@ export function FormularioInscripcion({ actividad }) {
 
       : <div className="vynk-detalle__registro-form">
           {esEquipo && (estado.previsto?.departamento
-            ? <EquipoDepartamento departamento={estado.previsto.departamento} nombre={estado.previsto.departamentoNombre} detalle="Según tu área de Tecsup." />
+            ? <EquipoDepartamento departamento={estado.previsto.departamento} nombre={estado.previsto.departamentoNombre} detalle="No tienes que elegir nada: ya sabemos tu departamento." />
             : (estado.opciones || []).length > 0
               ? <ElegirDepartamento opciones={estado.opciones} elegido={departamento} onElegir={setDepartamento} deshabilitado={procesando} />
               : <EquipoDepartamento detalle="Elige tu departamento al inscribirte." />)}
           <button type="button" className="vynk-up-btn vynk-up-btn--primary vynk-up-btn--full" disabled={procesando || agotado || faltaDepartamento}
             onClick={() => ejecutar(() => inscribirme(actividad.id, '', faltaElegir ? departamento : ''), 'inscribir')}>
             {procesando ? 'Procesando tu inscripción…' : agotado ? 'Cupos agotados'
-              : faltaDepartamento ? 'Elige tu departamento' : faltaElegir ? `Unirme al equipo ${nombreElegido}` : 'Inscribirme'}
+              : faltaDepartamento ? 'Elige tu departamento' : faltaElegir ? `Unirme al equipo ${nombreElegido}` : esEquipo && estado.previsto?.departamento ? `Unirme a ${departamentoPorId(estado.previsto.departamento)?.nombre ?? 'mi equipo'}` : 'Inscribirme'}
           </button>
         </div>}
 

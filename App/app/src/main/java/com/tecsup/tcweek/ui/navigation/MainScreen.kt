@@ -1,6 +1,10 @@
 
 package com.tecsup.tcweek.ui.navigation
 
+import com.tecsup.tcweek.data.remote.Departamento
+import com.tecsup.tcweek.data.remote.DepartamentoApi
+import com.tecsup.tcweek.data.remote.ErrorDepartamento
+import com.tecsup.tcweek.ui.profile.ElegirDepartamentoScreen
 import com.tecsup.tcweek.domain.IrAAvisos
 import com.tecsup.tcweek.data.repository.MemoriaPantallas
 import androidx.compose.material3.BadgedBox
@@ -162,9 +166,25 @@ fun MainScreen(onLogout: () -> Unit) {
     val navMenu = rememberNavController()
     var comprobandoIntereses by remember(user.llave) { mutableStateOf(true) }
     var primerIngreso by remember(user.llave) { mutableStateOf(false) }
+    // Primer ingreso de un estudiante sin departamento: lo elige antes que nada (obligatorio, no se salta).
+    var pideDepartamento by remember(user.llave) { mutableStateOf(false) }
+    var opcionesDepartamento by remember(user.llave) { mutableStateOf(emptyList<Departamento>()) }
+    val bloqueado = primerIngreso || pideDepartamento
 
     LaunchedEffect(user.llave) {
         try {
+            try {
+                val dep = DepartamentoApi.estado(user.llave)
+                if (dep.requerido && dep.opciones.isNotEmpty()) {
+                    opcionesDepartamento = dep.opciones
+                    pideDepartamento = true
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: ErrorDepartamento) {
+                if (e.estado == 401) { repository.logout(); onLogout() }
+                // Sin conexión no se bloquea la app: al inscribirse en una competencia igual se le pedirá.
+            } catch (_: Exception) { }
             val estado = InteresesApi.estado(user.llave)
             val preferencias = contextoOmitir(context)
             val clave = "pendiente_${user.correo}"
@@ -238,7 +258,7 @@ fun MainScreen(onLogout: () -> Unit) {
 
     ModalNavigationDrawer(
         drawerState = estadoLateral,
-        gesturesEnabled = !primerIngreso && !comprobandoIntereses,
+        gesturesEnabled = !bloqueado && !comprobandoIntereses,
         drawerContent = {
             MenuLateral(
                 usuario = user,
@@ -266,13 +286,13 @@ fun MainScreen(onLogout: () -> Unit) {
                         if (!navMenu.popBackStack()) navMenu.irA(Destino.INICIO.ruta, rutaActual)
                     }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver", tint = Color.White)
-                    } else if (!primerIngreso) IconButton(onClick = { alcance.launch { estadoLateral.open() } }) {
+                    } else if (!bloqueado) IconButton(onClick = { alcance.launch { estadoLateral.open() } }) {
                         Icon(Icons.Filled.Menu, contentDescription = "Abrir menú", tint = Color.White)
                     }
                 },
                 title = { VynkLogo(tamano = 22.sp) },
                 actions = {
-                    if (!primerIngreso) {
+                    if (!bloqueado) {
                         // Avisos: lleva al Inicio y baja hasta la sección de avisos; el punto marca si hay nuevos.
                         val hayNuevos = MemoriaPantallas.inicio?.first?.avisos?.any { it.nuevo } == true
                         IconButton(onClick = {
@@ -284,7 +304,7 @@ fun MainScreen(onLogout: () -> Unit) {
                             }
                         }
                     }
-                    if (!primerIngreso && rutaActual != RUTA_RECOMENDACIONES) IconButton(onClick = {
+                    if (!bloqueado && rutaActual != RUTA_RECOMENDACIONES) IconButton(onClick = {
                         navMenu.irA(RUTA_RECOMENDACIONES, rutaActual)
                     }) {
                         Icon(Icons.Outlined.AutoAwesome, contentDescription = "Para ti, recomendaciones con IA", tint = VynkSky)
@@ -301,7 +321,7 @@ fun MainScreen(onLogout: () -> Unit) {
             }
         },
         bottomBar = {
-            if (!primerIngreso) BarraInferior(
+            if (!bloqueado) BarraInferior(
                 destinos = DESTINOS_BARRA,
                 rutaActual = rutaActual,
                 onIr = { destino -> navMenu.irA(destino.ruta, rutaActual) }
@@ -311,6 +331,10 @@ fun MainScreen(onLogout: () -> Unit) {
         if (comprobandoIntereses) {
             Box(Modifier.fillMaxSize().padding(relleno), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(color = AzulVynk)
+            }
+        } else if (pideDepartamento) {
+            Box(Modifier.fillMaxSize().padding(relleno)) {
+                ElegirDepartamentoScreen(user.llave, opcionesDepartamento, pasos = if (primerIngreso) 2 else 1) { pideDepartamento = false }
             }
         } else NavHost(
             enterTransition = { fadeIn(tween(220)) + slideInHorizontally(tween(260)) { it / 14 } },
@@ -417,7 +441,7 @@ fun MainScreen(onLogout: () -> Unit) {
 
     }
     val abrir = aperturaAviso
-    val listo = abrir != null && !comprobandoIntereses && !primerIngreso
+    val listo = abrir != null && !comprobandoIntereses && !bloqueado
     // Cancelación: la actividad ya no existe para el estudiante; se muestra su agenda ya sin ella.
     LaunchedEffect(abrir, listo) {
         if (listo && abrir!!.agenda) {
@@ -432,10 +456,10 @@ fun MainScreen(onLogout: () -> Unit) {
         ActividadDeAviso(abrir.actividadId, user.llave, nota = abrir.nota, alCerrar = AvisoPendiente::consumir)
     }
     // Después de elegir intereses (no encima de esa pantalla), se explica y se pide el permiso de notificaciones.
-    PermisoNotificaciones(habilitado = !comprobandoIntereses && !primerIngreso && avisoCampusAbierto() == null)
+    PermisoNotificaciones(habilitado = !comprobandoIntereses && !bloqueado && avisoCampusAbierto() == null)
     // Aviso del campus tocado en la notificación: se muestra completo, esté en la pestaña que esté.
     val avisoCampus by AvisoCampusPendiente.apertura.collectAsState()
-    avisoCampus?.takeIf { !comprobandoIntereses && !primerIngreso }?.let { a ->
+    avisoCampus?.takeIf { !comprobandoIntereses && !bloqueado }?.let { a ->
         DialogoAviso(AvisoInicio(a.id, a.titulo, a.mensaje, "", a.portadaUrl, "", "", false), AvisoCampusPendiente::consumir)
     }
 }
