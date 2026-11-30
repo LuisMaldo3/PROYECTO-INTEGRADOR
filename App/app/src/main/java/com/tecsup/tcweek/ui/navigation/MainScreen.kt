@@ -1,6 +1,12 @@
 
 package com.tecsup.tcweek.ui.navigation
 
+import com.tecsup.tcweek.domain.IrAAvisos
+import com.tecsup.tcweek.data.repository.MemoriaPantallas
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.Badge
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.AutoAwesome
 import com.tecsup.tcweek.data.remote.AvisosApi
 import com.tecsup.tcweek.data.remote.AgendaApi
 import com.tecsup.tcweek.recordatorios.AvisosLocales
@@ -118,6 +124,10 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.tecsup.tcweek.data.repository.AuthRepository
 import com.tecsup.tcweek.domain.AvisoPendiente
+import com.tecsup.tcweek.domain.AvisoCampusPendiente
+import com.tecsup.tcweek.data.remote.AvisoInicio
+import com.tecsup.tcweek.ui.home.DialogoAviso
+import com.tecsup.tcweek.ui.components.PermisoNotificaciones
 import com.tecsup.tcweek.data.remote.ErrorIntereses
 import com.tecsup.tcweek.data.remote.InteresesApi
 import com.tecsup.tcweek.recordatorios.RegistroDispositivo
@@ -262,10 +272,22 @@ fun MainScreen(onLogout: () -> Unit) {
                 },
                 title = { VynkLogo(tamano = 22.sp) },
                 actions = {
+                    if (!primerIngreso) {
+                        // Avisos: lleva al Inicio y baja hasta la sección de avisos; el punto marca si hay nuevos.
+                        val hayNuevos = MemoriaPantallas.inicio?.first?.avisos?.any { it.nuevo } == true
+                        IconButton(onClick = {
+                            if (rutaActual != Destino.INICIO.ruta) navMenu.irA(Destino.INICIO.ruta, rutaActual)
+                            IrAAvisos.pedir()
+                        }) {
+                            BadgedBox(badge = { if (hayNuevos) Badge(containerColor = Color(0xFFF87171)) }) {
+                                Icon(Icons.Outlined.Notifications, contentDescription = "Avisos", tint = Color.White)
+                            }
+                        }
+                    }
                     if (!primerIngreso && rutaActual != RUTA_RECOMENDACIONES) IconButton(onClick = {
                         navMenu.irA(RUTA_RECOMENDACIONES, rutaActual)
                     }) {
-                        Icon(Icons.Filled.AutoAwesome, contentDescription = "Para ti", tint = VynkSky)
+                        Icon(Icons.Outlined.AutoAwesome, contentDescription = "Para ti, recomendaciones con IA", tint = VynkSky)
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -409,7 +431,17 @@ fun MainScreen(onLogout: () -> Unit) {
     if (listo && !abrir!!.agenda) {
         ActividadDeAviso(abrir.actividadId, user.llave, nota = abrir.nota, alCerrar = AvisoPendiente::consumir)
     }
+    // Después de elegir intereses (no encima de esa pantalla), se explica y se pide el permiso de notificaciones.
+    PermisoNotificaciones(habilitado = !comprobandoIntereses && !primerIngreso && avisoCampusAbierto() == null)
+    // Aviso del campus tocado en la notificación: se muestra completo, esté en la pestaña que esté.
+    val avisoCampus by AvisoCampusPendiente.apertura.collectAsState()
+    avisoCampus?.takeIf { !comprobandoIntereses && !primerIngreso }?.let { a ->
+        DialogoAviso(AvisoInicio(a.id, a.titulo, a.mensaje, "", a.portadaUrl, "", "", false), AvisoCampusPendiente::consumir)
+    }
 }
+
+@Composable
+private fun avisoCampusAbierto() = AvisoCampusPendiente.apertura.collectAsState().value
 
 /** A qué pestaña pertenece una pantalla (para marcarla en la barra y para volver a su pantalla principal). */
 private fun seccionDe(ruta: String?): Destino? = when (ruta) {

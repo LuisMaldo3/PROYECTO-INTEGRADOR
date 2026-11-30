@@ -100,10 +100,25 @@ public class EnviadorAvisosCampus {
         d.put("cuerpo", recortar(texto(aviso.get("mensaje")), 400));
         Instant publicado = instante(aviso.getOrDefault("publicadoEn", aviso.get("creadoEn")));
         d.put("publicadoEn", publicado == null ? "" : publicado.toString());
+        d.put("imagen", imagen(aviso.get("portada")));
         return d;
     }
 
-    private int entregarATodos(Map<String, String> datos) {
+    /**
+     * Imagen para la notificación desplegada: el id del archivo (24 hex; la app arma la dirección pública
+     * /api/portadas/archivo/{id}) o una dirección https. Vacío si no tiene portada.
+     */
+    static String imagen(Object portada) {
+        if (!(portada instanceof Map<?, ?> p)) return "";
+        Object archivo = p.get("archivoId");
+        if (archivo != null && String.valueOf(archivo).matches("[a-fA-F0-9]{24}")) return String.valueOf(archivo);
+        Object url = p.get("url");
+        String u = url == null ? "" : String.valueOf(url);
+        if (u.startsWith("/api/portadas/archivo/")) return u.substring("/api/portadas/archivo/".length());
+        return u.startsWith("https://") ? u : "";
+    }
+
+    int entregarATodos(Map<String, String> datos) {
         List<DispositivoMovil> celulares = dispositivos.findAll();
         Set<String> tokens = new LinkedHashSet<>();
         for (DispositivoMovil c : celulares) if (c.getToken() != null && !c.getToken().isBlank()) tokens.add(c.getToken());

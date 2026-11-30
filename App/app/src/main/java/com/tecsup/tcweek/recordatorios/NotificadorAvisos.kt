@@ -7,6 +7,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.BitmapFactory
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -14,6 +15,7 @@ import androidx.core.content.ContextCompat
 import com.tecsup.tcweek.MainActivity
 import com.tecsup.tcweek.R
 import com.tecsup.tcweek.domain.AvisoActividad
+import com.tecsup.tcweek.domain.ActividadNuevaPush
 import com.tecsup.tcweek.data.remote.AvisoCampus
 import com.tecsup.tcweek.domain.idNotificacionAviso
 
@@ -36,6 +38,10 @@ object NotificadorAvisos {
     const val EXTRA_ACTIVIDAD_ID = "com.tecsup.tcweek.ACTIVIDAD_ID"
     const val EXTRA_NOTA = "com.tecsup.tcweek.NOTA_AVISO"
     const val EXTRA_ABRIR_AGENDA = "com.tecsup.tcweek.ABRIR_AGENDA"
+    const val EXTRA_AVISO_ID = "com.tecsup.tcweek.AVISO_CAMPUS_ID"
+    const val EXTRA_AVISO_TITULO = "com.tecsup.tcweek.AVISO_CAMPUS_TITULO"
+    const val EXTRA_AVISO_MENSAJE = "com.tecsup.tcweek.AVISO_CAMPUS_MENSAJE"
+    const val EXTRA_AVISO_PORTADA = "com.tecsup.tcweek.AVISO_CAMPUS_PORTADA"
 
     /** Las notificaciones de Android 13+ necesitan el permiso POST_NOTIFICATIONS, que se pide en MainActivity. */
     fun puedeNotificar(context: Context): Boolean {
@@ -98,26 +104,44 @@ object NotificadorAvisos {
         }
     }
 
-    /** Aviso publicado por Tecsup (no ligado a una actividad): al tocarlo abre la app en el Inicio, donde se lee completo. */
+    /**
+     * Aviso publicado por Tecsup (no ligado a una actividad). Se puede desplegar para leerlo completo y, al tocarlo
+     * (o «Ver aviso»), la app se abre directamente en ese aviso.
+     */
     fun mostrarAvisoCampus(context: Context, aviso: AvisoCampus): Boolean {
         if (!puedeNotificar(context)) return false
         crearCanal(context)
         val numero = ("campus-" + aviso.id).hashCode()
+        val titulo = aviso.titulo.ifBlank { "Nuevo aviso de Tecsup" }
         val abrir = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            putExtra(EXTRA_AVISO_ID, aviso.id)
+            putExtra(EXTRA_AVISO_TITULO, titulo)
+            putExtra(EXTRA_AVISO_MENSAJE, aviso.mensaje)
+            putExtra(EXTRA_AVISO_PORTADA, aviso.portadaUrl)
         }
         val alTocar = PendingIntent.getActivity(context, numero, abrir, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        // Desplegada: con portada, la imagen grande; sin portada, el mensaje completo. Siempre con la firma.
+        val foto = descargarImagen(aviso.portadaUrl)
+        val estilo: NotificationCompat.Style = if (foto != null) NotificationCompat.BigPictureStyle()
+            .bigPicture(foto).setBigContentTitle(titulo).setSummaryText(aviso.mensaje)
+        else NotificationCompat.BigTextStyle().setBigContentTitle(titulo).bigText(aviso.mensaje).setSummaryText("T&C Week · Tecsup")
+        val logo = logoApp(context)
         val notificacion = NotificationCompat.Builder(context, CANAL_AVISOS_CAMPUS)
             .setSmallIcon(R.drawable.ic_notificacion)
             .setColor(0xFF1557D0.toInt())
-            .setContentTitle(aviso.titulo.ifBlank { "Nuevo aviso de Tecsup" })
+            .apply { if (logo != null) setLargeIcon(logo) }
+            .setSubText("Aviso de Tecsup")
+            .setContentTitle(titulo)
             .setContentText(aviso.mensaje)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(aviso.mensaje))
+            .setStyle(estilo)
             .setCategory(NotificationCompat.CATEGORY_EVENT)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setDefaults(NotificationCompat.DEFAULT_ALL)
+            .setShowWhen(true)
             .setAutoCancel(true)
             .setContentIntent(alTocar)
+            .addAction(0, "Ver aviso", alTocar)
             .build()
         return try {
             NotificationManagerCompat.from(context).notify(numero, notificacion)
@@ -125,6 +149,73 @@ object NotificadorAvisos {
         } catch (e: SecurityException) {
             false
         }
+    }
+
+    /**
+     * Actividad recién publicada por administración: «Nueva actividad · Categoría», el nombre, cuándo y dónde, y su
+     * portada al desplegar. Tocarla (o «Ver e inscribirme») abre el detalle de la actividad.
+     */
+    fun mostrarActividadNueva(context: Context, act: ActividadNuevaPush): Boolean {
+        if (!puedeNotificar(context)) return false
+        crearCanal(context)
+        val numero = ("nueva-" + act.id).hashCode()
+        val abrir = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            putExtra(EXTRA_ACTIVIDAD_ID, act.id)
+        }
+        val alTocar = PendingIntent.getActivity(context, numero, abrir, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val foto = descargarImagen(act.imagenUrl)
+        val estilo: NotificationCompat.Style = if (foto != null) NotificationCompat.BigPictureStyle()
+            .bigPicture(foto).setBigContentTitle(act.titulo).setSummaryText(act.cuerpo)
+        else NotificationCompat.BigTextStyle().setBigContentTitle(act.titulo).bigText(act.cuerpo)
+        val notificacion = NotificationCompat.Builder(context, CANAL_AVISOS_CAMPUS)
+            .setSmallIcon(R.drawable.ic_notificacion)
+            .setColor(0xFF1557D0.toInt())
+            .apply { logoApp(context)?.let { setLargeIcon(it) } }
+            .setSubText(if (act.categoria.isBlank()) "Nueva actividad" else "Nueva actividad · ${act.categoria}")
+            .setContentTitle(act.titulo)
+            .setContentText(act.cuerpo)
+            .setStyle(estilo)
+            .setCategory(NotificationCompat.CATEGORY_EVENT)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setDefaults(NotificationCompat.DEFAULT_ALL)
+            .setShowWhen(true)
+            .setAutoCancel(true)
+            .setContentIntent(alTocar)
+            .addAction(0, "Ver e inscribirme", alTocar)
+            .build()
+        return try {
+            NotificationManagerCompat.from(context).notify(numero, notificacion)
+            true
+        } catch (e: SecurityException) {
+            false
+        }
+    }
+
+    /** Logo de la app (ícono redondo) para el círculo de la notificación. */
+    private fun logoApp(context: Context) =
+        runCatching { BitmapFactory.decodeResource(context.resources, R.mipmap.ic_launcher_round) }.getOrNull()
+
+    /**
+     * Descarga la portada para mostrarla en grande al desplegar. Se llama desde el servicio de Firebase (en segundo
+     * plano), con tiempo límite corto: si tarda o falla, la notificación sale igual, solo con texto.
+     */
+    private fun descargarImagen(url: String): android.graphics.Bitmap? {
+        if (!url.startsWith("http")) return null
+        return runCatching {
+            val conn = java.net.URL(url).openConnection() as java.net.HttpURLConnection
+            conn.connectTimeout = 4_000
+            conn.readTimeout = 6_000
+            try {
+                val bytes = conn.inputStream.use { it.readBytes() }
+                val limites = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeByteArray(bytes, 0, bytes.size, limites)
+                // Se reduce a ~1000 px de ancho para no gastar memoria.
+                var escala = 1
+                while (limites.outWidth / (escala * 2) >= 1000) escala *= 2
+                BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = escala })
+            } finally { conn.disconnect() }
+        }.getOrNull()
     }
 
     /** Android 8+: toda notificación pertenece a un canal; el estudiante puede ajustarlo en Ajustes. */

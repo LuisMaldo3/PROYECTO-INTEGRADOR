@@ -1,5 +1,28 @@
 package com.tecsup.tcweek.ui.home
 
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.offset
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
+import com.tecsup.tcweek.domain.IrAAvisos
+import androidx.compose.material.icons.outlined.Event
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Forum
+import androidx.compose.material.icons.outlined.Explore
+import androidx.compose.material.icons.outlined.EmojiEvents
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import com.tecsup.tcweek.ui.theme.VynkWarn
+import com.tecsup.tcweek.ui.theme.VynkSurface
+import com.tecsup.tcweek.ui.theme.VynkLine
 import com.tecsup.tcweek.ui.catalog.TipoMensaje
 import com.tecsup.tcweek.ui.catalog.TiraMensaje
 import com.tecsup.tcweek.ui.catalog.nombreDia
@@ -21,6 +44,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -81,11 +106,11 @@ import kotlinx.coroutines.withContext
 
 private val Peru = Locale.forLanguageTag("es-PE")
 
-private fun fechaAviso(iso: String): String = runCatching {
+internal fun fechaAviso(iso: String): String = runCatching {
     DateTimeFormatter.ofPattern("d MMM yyyy, HH:mm", Peru).format(Instant.parse(iso).atZone(ZoneId.of("America/Lima")))
 }.getOrElse { iso.take(10) }
 
-private fun esReciente(iso: String): Boolean = runCatching {
+internal fun esReciente(iso: String): Boolean = runCatching {
     Instant.parse(iso).isAfter(Instant.now().minusSeconds(3 * 24 * 3600))
 }.getOrDefault(false)
 
@@ -117,60 +142,69 @@ fun InicioScreen(
     val ahora = relojMinutos()
 
     val hoy = remember { LocalDate.now(java.time.ZoneId.of("America/Lima")) }
-    Column(Modifier.fillMaxSize().background(VynkBackground).verticalScroll(rememberScrollState())) {
-        Portada(resumen?.nombre?.ifBlank { null } ?: primerNombre, resumen, hoy, onCatalogo, onProgramacion)
+    val desplazamiento = rememberScrollState()
+    var posicionAvisos by remember { mutableStateOf(0) }
+    var origenY by remember { mutableStateOf(0f) }
+    // La campana de la barra superior trae aquí y baja hasta los avisos.
+    val pedidoAvisos by IrAAvisos.pedido.collectAsState()
+    LaunchedEffect(pedidoAvisos, posicionAvisos) {
+        if (pedidoAvisos && posicionAvisos > 0) {
+            desplazamiento.animateScrollTo(posicionAvisos)
+            IrAAvisos.consumir()
+        }
+    }
+    Column(Modifier.fillMaxSize().background(VynkBackground).onGloballyPositioned { origenY = it.positionInRoot().y }
+        .verticalScroll(desplazamiento)) {
         var idMiProxima by remember { mutableStateOf<String?>(null) }
-
-        // US-74: dónde tengo que estar: lo primero después del saludo.
-        TarjetaMiProxima(
-            token = token,
-            onVerUbicacion = onVerUbicacion,
-            onAbrir = { AvisoPendiente.abrir(it) },
-            onExplorar = onCatalogo,
-            modifier = Modifier.padding(horizontal = 16.dp).padding(top = 18.dp).aparecer(1),
-            onCargada = { idMiProxima = it }
+        val paquete = MemoriaPantallas.recomendaciones?.first
+        val accesos = listOf(
+            AccesoDef("Agenda", "Mi agenda: tus inscripciones", Icons.Outlined.Event, ColorSeccion.AGENDA,
+                indicadorAgenda(resumen), onAgenda),
+            AccesoDef("Para ti", "Recomendadas con IA", Icons.Outlined.AutoAwesome, ColorSeccion.PARA_TI,
+                indicadorRecomendaciones(paquete?.recomendaciones?.size ?: 0), onRecomendaciones),
+            AccesoDef("Asistente", "Asistente con IA: pregunta lo que necesites", Icons.Outlined.Forum,
+                ColorSeccion.ASISTENTE, null, onAsistente),
+            AccesoDef("Resultados", "Clasificación: resultados y posiciones", Icons.Outlined.EmojiEvents,
+                ColorSeccion.CLASIFICACION, null, onResultados),
+            AccesoDef("Por día", "Programación completa", Icons.Outlined.CalendarMonth,
+                ColorSeccion.PROGRAMACION, null, onProgramacion),
+            AccesoDef("Actividades", "Catálogo del evento", Icons.Outlined.Explore, ColorSeccion.ACTIVIDADES, null, onCatalogo)
         )
+        // Encabezado azul de marca con el saludo y el buscador; debajo, la barra de accesos de lado a lado.
+        Box(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(VynkBrand, VynkBrandMid)))) {
+            Portada(resumen?.nombre?.ifBlank { null } ?: primerNombre, resumen, hoy, onCatalogo)
+        }
+        BarraAccesos(accesos, Modifier.aparecer(2))
 
         Column(
-            Modifier.padding(horizontal = 16.dp).padding(top = 18.dp, bottom = 24.dp),
+            Modifier.padding(horizontal = 16.dp).padding(top = 22.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(22.dp)
         ) {
             if (carga.sinConexion) TiraMensaje("Sin conexión: te mostramos tu inicio de ${com.tecsup.tcweek.data.repository.haceCuanto(carga.actualizadoEn, ahora)}.",
                 TipoMensaje.SIN_CONEXION)
 
-            // US-81-T06: avisos del campus arriba, para que se vean apenas se entra (antes quedaban al final).
-            Box(Modifier.aparecer(2)) { SeccionAvisos(resumen?.avisos) }
+            // Primero los avisos del campus…
+            Box(Modifier.aparecer(3).onGloballyPositioned {
+                posicionAvisos = (it.positionInRoot().y - origenY + desplazamiento.value).toInt().coerceAtLeast(1)
+            }) {
+                SeccionAvisos(resumen?.avisos)
+            }
+
+            // …y después las actividades: dónde tengo que estar (US-74) y lo que sigue.
+            CabeceraSeccion("Tu próxima actividad", "Agenda", onAgenda)
+            TarjetaMiProxima(
+                token = token,
+                onVerUbicacion = onVerUbicacion,
+                onAbrir = { AvisoPendiente.abrir(it) },
+                onExplorar = onCatalogo,
+                modifier = Modifier.aparecer(3),
+                onCargada = { idMiProxima = it }
+            )
 
             // US-81 T4: mis próximas actividades (la primera ya está en «Mi próxima actividad»).
             Box(Modifier.aparecer(2)) {
                 SeccionMisProximas(resumen?.let { proximasVigentes(it, ahora, omitir = idMiProxima) }, ahora,
                     onAbrir = { AvisoPendiente.abrir(it) }, onAgenda = onAgenda, onExplorar = onCatalogo)
-            }
-
-            Column(Modifier.aparecer(3), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                TituloSeccion("Accesos rápidos")
-                // US-82: cada acceso lleva su indicador (lo de hoy, lo que falta confirmar, lo sugerido).
-                val paquete = MemoriaPantallas.recomendaciones?.first
-                val accesos = listOf(
-                    AccesoDef("Agenda", "Mi agenda: tus inscripciones", Icons.Default.Event, ColorSeccion.AGENDA,
-                        indicadorAgenda(resumen), onAgenda),
-                    AccesoDef("Para ti", "Recomendadas con IA", Icons.Default.AutoAwesome, ColorSeccion.PARA_TI,
-                        indicadorRecomendaciones(paquete?.recomendaciones?.size ?: 0), onRecomendaciones),
-                    AccesoDef("Asistente", "Asistente con IA: pregunta lo que necesites", Icons.Default.QuestionAnswer,
-                        ColorSeccion.ASISTENTE, IndicadorAcceso("IA"), onAsistente),
-                    AccesoDef("Actividades", "Catálogo del evento", Icons.Default.Search, ColorSeccion.ACTIVIDADES, null, onCatalogo),
-                    AccesoDef("Resultados", "Clasificación: resultados y posiciones", Icons.Default.EmojiEvents,
-                        ColorSeccion.CLASIFICACION, null, onResultados),
-                    AccesoDef("Por día", "Programación completa", Icons.Default.CalendarMonth,
-                        ColorSeccion.PROGRAMACION, null, onProgramacion)
-                )
-                accesos.chunked(3).forEach { fila ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        fila.forEach { a ->
-                            AccesoRapido(a.titulo, a.descripcion, a.icono, a.color, Modifier.weight(1f), a.indicador, a.accion)
-                        }
-                    }
-                }
             }
 
             // US-81-T07: actividades y competencias destacadas, siempre con portada.
@@ -190,89 +224,99 @@ private fun saludo(): String = when (java.time.LocalTime.now(ZoneId.of("America/
 }
 
 /**
- * Encabezado del Inicio, sobrio e institucional (sin fondos animados ni bloques de color): fecha, saludo, una línea
- * de contexto, el buscador (lleva al catálogo) y, si el estudiante ya tiene inscripciones, sus cifras en tarjetas.
- * Se lee igual en claro y en oscuro porque usa la superficie del tema.
+ * Encabezado del Inicio sobre el azul de marca: fecha, saludo y el buscador (lleva al catálogo). Abajo deja aire
+ * para que la tarjeta de accesos flote sobre el borde del azul.
  */
 @Composable
-private fun Portada(nombre: String, resumen: ResumenInicio?, hoy: LocalDate, onCatalogo: () -> Unit, onProgramacion: () -> Unit) {
+private fun Portada(nombre: String, resumen: ResumenInicio?, hoy: LocalDate, onCatalogo: () -> Unit) {
     Column(
-        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        Column(Modifier.aparecer(0), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(nombreDia(hoy.toString()), color = VynkMuted, style = MaterialTheme.typography.labelLarge)
-            Text(if (nombre.isBlank()) saludo() else "${saludo()}, $nombre", color = VynkNavy,
-                style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold,
-                maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(resumen?.mensaje?.ifBlank { null } ?: "Esto es lo que pasa hoy en el campus.",
-                color = VynkMuted, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(nombreDia(hoy.toString()), color = Color.White.copy(alpha = 0.68f), style = MaterialTheme.typography.labelLarge,
+            modifier = Modifier.aparecer(0))
+        Text(if (nombre.isBlank()) saludo() else "${saludo()}, $nombre", color = Color.White,
+            style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold,
+            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.aparecer(0))
+        resumen?.mensaje?.ifBlank { null }?.let {
+            Text(it, color = Color.White.copy(alpha = 0.78f), style = MaterialTheme.typography.bodyMedium,
+                maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.aparecer(1)) {
-            Buscador(Modifier.weight(1f), onCatalogo)
-            BotonCuadrado(Icons.Default.CalendarMonth, "Programación por día", onProgramacion)
-        }
-        // US-81: resumen en cifras, cada una en su tarjeta.
-        if (resumen != null && resumen.inscritas > 0) FilaCifras(resumen, Modifier.aparecer(2))
+        Buscador(Modifier.fillMaxWidth().padding(top = 12.dp).aparecer(1), onCatalogo)
     }
 }
 
-/** Buscador de la portada: se ve como un campo, pero abre el catálogo (donde está la búsqueda real). */
+/** Buscador sobre el azul: translúcido, abre el catálogo (donde está la búsqueda real). */
 @Composable
 private fun Buscador(modifier: Modifier, onClick: () -> Unit) {
-    val forma = RoundedCornerShape(14.dp)
+    val forma = RoundedCornerShape(12.dp)
     Row(
-        modifier.height(48.dp).clip(forma).background(VynkSurface)
-            .border(1.dp, VynkLine, forma)
+        modifier.height(46.dp).clip(forma).background(Color.White.copy(alpha = 0.10f))
+            .border(1.dp, Color.White.copy(alpha = 0.16f), forma)
             .presionable(onClick = onClick)
             .semantics { contentDescription = "Buscar actividades" }
             .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Icon(Icons.Default.Search, contentDescription = null, tint = VynkSubtle, modifier = Modifier.size(20.dp))
-        Text("Buscar actividades", color = VynkSubtle, style = MaterialTheme.typography.bodyMedium,
+        Icon(Icons.Default.Search, contentDescription = null, tint = Color.White.copy(alpha = 0.75f), modifier = Modifier.size(20.dp))
+        Text("Buscar actividades, lugares o temas", color = Color.White.copy(alpha = 0.72f),
+            style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** Barra de accesos de lado a lado (sin márgenes): una sola fila que se desliza; línea fina arriba y abajo. */
+@Composable
+private fun BarraAccesos(accesos: List<AccesoDef>, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth().background(VynkSurface)) {
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 14.dp)
+        ) {
+            accesos.forEach { a -> AccesoCircular(a) }
+        }
+        HorizontalDivider(color = VynkLine)
+    }
+}
+
+@Composable
+private fun AccesoCircular(a: AccesoDef) {
+    val lectura = a.titulo + ". " + a.descripcion + (a.indicador?.let { ". " + it.texto } ?: "")
+    Column(
+        Modifier.width(72.dp).clip(RoundedCornerShape(14.dp)).presionable(onClick = a.accion).padding(vertical = 2.dp)
+            .semantics(mergeDescendants = true) { contentDescription = lectura },
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Box {
+            Box(Modifier.size(48.dp).clip(CircleShape).background(VynkBlueSoft), contentAlignment = Alignment.Center) {
+                Icon(a.icono, contentDescription = null, tint = VynkBlue, modifier = Modifier.size(22.dp))
+            }
+            a.indicador?.let { ind ->
+                Text(
+                    ind.texto.substringBefore(' '), color = VynkSurface, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                    modifier = Modifier.align(Alignment.TopEnd).offset(x = 6.dp, y = (-4).dp)
+                        .clip(RoundedCornerShape(50)).background(VynkSurface).padding(2.dp)
+                        .clip(RoundedCornerShape(50)).background(if (ind.alerta) VynkWarn else VynkBlue)
+                        .padding(horizontal = 5.dp, vertical = 0.dp)
+                )
+            }
+        }
+        Text(a.titulo, color = VynkText, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold,
             maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
+/** Título de sección sobrio: mayúsculas pequeñas en gris y, a la derecha, «Ver …». */
 @Composable
-private fun BotonCuadrado(icono: ImageVector, descripcion: String, onClick: () -> Unit) {
-    val forma = RoundedCornerShape(14.dp)
-    Box(
-        Modifier.size(48.dp).clip(forma).background(VynkSurface).border(1.dp, VynkLine, forma).presionable(onClick = onClick)
-            .semantics { contentDescription = descripcion },
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(icono, contentDescription = null, tint = VynkNavy, modifier = Modifier.size(22.dp))
-    }
-}
-
-/** Cifras del estudiante en tarjetas iguales: hoy, esta semana, inscritas y, si hay, equipos por confirmar. */
-@Composable
-private fun FilaCifras(resumen: ResumenInicio, modifier: Modifier = Modifier) {
-    val cifras = buildList {
-        add(Triple(resumen.hoy, "Hoy", false))
-        add(Triple(resumen.semana, "Esta semana", false))
-        add(Triple(resumen.inscritas, if (resumen.inscritas == 1) "Inscrita" else "Inscritas", false))
-        if (resumen.equiposPorConfirmar > 0) add(Triple(resumen.equiposPorConfirmar, "Por confirmar", true))
-    }
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        cifras.forEach { (valor, texto, alerta) -> Cifra(valor, texto, alerta, Modifier.weight(1f)) }
-    }
-}
-
-@Composable
-private fun Cifra(valor: Int, texto: String, alerta: Boolean = false, modifier: Modifier = Modifier) {
-    val forma = RoundedCornerShape(14.dp)
-    Column(
-        modifier.clip(forma).background(if (alerta) VynkWarnSoft else VynkSurface)
-            .border(1.dp, if (alerta) VynkWarn.copy(alpha = 0.35f) else VynkLine, forma)
-            .padding(horizontal = 12.dp, vertical = 10.dp)
-            .semantics(mergeDescendants = true) {}
-    ) {
-        Text("$valor", color = if (alerta) VynkWarn else VynkNavy, style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.ExtraBold, maxLines = 1)
-        Text(texto, color = VynkMuted, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+internal fun CabeceraSeccion(titulo: String, accion: String? = null, onAccion: () -> Unit = {}) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(titulo.uppercase(), color = VynkSubtle, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp,
+            modifier = Modifier.weight(1f))
+        if (accion != null) Row(
+            Modifier.clip(RoundedCornerShape(50)).presionable(onClick = onAccion).padding(horizontal = 6.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(accion, color = VynkBlue, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = VynkBlue, modifier = Modifier.size(18.dp))
+        }
     }
 }
 

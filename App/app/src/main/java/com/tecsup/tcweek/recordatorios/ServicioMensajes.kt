@@ -1,5 +1,6 @@
 package com.tecsup.tcweek.recordatorios
 
+import com.tecsup.tcweek.domain.leerActividadNueva
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 import com.tecsup.tcweek.domain.CambiosAgenda
@@ -29,6 +30,11 @@ class ServicioMensajes : FirebaseMessagingService() {
         leerAvisoCampus(message.data)?.let { campus ->
             NotificadorAvisos.mostrarAvisoCampus(applicationContext, campus)
             AvisosLocales.marcarVisto(applicationContext, campus.id)
+            return
+        }
+        // Actividad recién publicada: «Nueva actividad» con su portada; tocarla abre el detalle.
+        leerActividadNueva(message.data)?.let { nueva ->
+            NotificadorAvisos.mostrarActividadNueva(applicationContext, nueva)
             return
         }
         val aviso = leerAvisoActividad(message.data) ?: return

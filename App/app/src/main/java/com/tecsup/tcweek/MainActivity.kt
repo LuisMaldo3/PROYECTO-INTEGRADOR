@@ -28,16 +28,15 @@ import com.tecsup.tcweek.domain.AvisoPendiente
 import com.tecsup.tcweek.recordatorios.NotificadorAvisos
 import com.tecsup.tcweek.ui.denied.AccessDeniedScreen
 import com.tecsup.tcweek.ui.login.LoginScreen
+import com.tecsup.tcweek.data.remote.Servidor
+import com.tecsup.tcweek.domain.AvisoCampusAbierto
+import com.tecsup.tcweek.domain.AvisoCampusPendiente
 import com.tecsup.tcweek.ui.navigation.MainScreen
 
 class MainActivity : ComponentActivity() {
 
-    // Una sola petición de permiso a la vez: Android cancela la segunda si se lanzan juntas.
-    private val pedirNotificaciones =
-        registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
-
     private val pedirRedLocal =
-        registerForActivityResult(ActivityResultContracts.RequestPermission()) { pedirNotificacionesSiFalta() }
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -47,13 +46,13 @@ class MainActivity : ComponentActivity() {
         PreferenciasApp.iniciar(this)
         aplicarBarrasSistema(TemaApp.oscuro)
 
-        // Android 17+: sin este permiso, la app no puede conectarse al backend local.
-        if (Build.VERSION.SDK_INT >= 37 &&
+        // Android 17+: este permiso solo hace falta si el servidor está en la red local (tu PC). Con el servidor
+        // en internet no se pide. El de notificaciones se pide después de iniciar sesión, con una explicación
+        // (PermisoNotificaciones), y no de golpe al abrir la app.
+        if (Build.VERSION.SDK_INT >= 37 && Servidor.esLocal &&
             checkSelfPermission(PERMISO_RED_LOCAL) != PackageManager.PERMISSION_GRANTED
         ) {
             pedirRedLocal.launch(PERMISO_RED_LOCAL)
-        } else {
-            pedirNotificacionesSiFalta()
         }
 
         // Recordatorios de actividades: el canal debe existir para que el estudiante pueda ajustarlo en Ajustes.
@@ -97,6 +96,16 @@ class MainActivity : ComponentActivity() {
 
     /** Guarda la actividad del aviso tocado (y el cambio de horario, si lo hubo); se abre cuando ya hay sesión. */
     private fun recibirAviso(intent: Intent?) {
+        // Aviso del campus: se abre completo en la app.
+        intent?.getStringExtra(NotificadorAvisos.EXTRA_AVISO_ID)?.let { id ->
+            AvisoCampusPendiente.abrir(AvisoCampusAbierto(id,
+                intent.getStringExtra(NotificadorAvisos.EXTRA_AVISO_TITULO).orEmpty(),
+                intent.getStringExtra(NotificadorAvisos.EXTRA_AVISO_MENSAJE).orEmpty(),
+                intent.getStringExtra(NotificadorAvisos.EXTRA_AVISO_PORTADA).orEmpty()))
+            listOf(NotificadorAvisos.EXTRA_AVISO_ID, NotificadorAvisos.EXTRA_AVISO_TITULO,
+                NotificadorAvisos.EXTRA_AVISO_MENSAJE, NotificadorAvisos.EXTRA_AVISO_PORTADA).forEach(intent::removeExtra)
+            return
+        }
         val actividadId = intent?.getStringExtra(NotificadorAvisos.EXTRA_ACTIVIDAD_ID) ?: return
         val nota = intent.getStringExtra(NotificadorAvisos.EXTRA_NOTA)
         val agenda = intent.getBooleanExtra(NotificadorAvisos.EXTRA_ABRIR_AGENDA, false)
@@ -106,19 +115,9 @@ class MainActivity : ComponentActivity() {
         intent.removeExtra(NotificadorAvisos.EXTRA_ABRIR_AGENDA)
         AvisoPendiente.abrir(actividadId, nota, agenda)
     }
-
-    /** Android 13+: sin este permiso los recordatorios no se muestran. Si lo niega, la app sigue igual. */
-    private fun pedirNotificacionesSiFalta() {
-        if (Build.VERSION.SDK_INT >= 33 &&
-            checkSelfPermission(PERMISO_NOTIFICACIONES) != PackageManager.PERMISSION_GRANTED
-        ) {
-            pedirNotificaciones.launch(PERMISO_NOTIFICACIONES)
-        }
-    }
 }
 
 private const val PERMISO_RED_LOCAL = "android.permission.ACCESS_LOCAL_NETWORK"
-private const val PERMISO_NOTIFICACIONES = "android.permission.POST_NOTIFICATIONS"
 
 @Composable
 fun AppNav() {

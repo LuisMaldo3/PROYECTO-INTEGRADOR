@@ -1,5 +1,16 @@
 package com.tecsup.tcweek.ui.login
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.BiasAlignment
+import androidx.compose.material.icons.Icons
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.runtime.setValue
@@ -42,7 +53,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Lock
@@ -52,7 +62,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -87,6 +96,14 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.coerceIn
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.foundation.layout.widthIn
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.tecsup.tcweek.R
@@ -138,46 +155,30 @@ fun LoginScreen(
         }
     }
 
-    // Arriba va la foto del campus: iconos claros en la barra de estado.
+    // Arriba va la foto del campus: iconos claros en la barra de estado mientras se ve el login.
     val oscuro = TemaApp.oscuro
+    DisposableEffect(oscuro) {
+        val ventana = (context as? Activity)?.window
+        val barras = ventana?.let { WindowCompat.getInsetsController(it, it.decorView) }
+        barras?.isAppearanceLightStatusBars = false
+        onDispose { barras?.isAppearanceLightStatusBars = !oscuro }
+    }
 
+    // Arriba, la foto del campus con el logo T&C Week al centro; abajo, el formulario en una hoja con borde de ola
+    // que llena el resto de la pantalla (blanca en tema claro, marino en oscuro).
     BoxWithConstraints(Modifier.fillMaxSize().background(VynkSurface)) {
+        val altoFoto = (maxHeight * 0.46f).coerceIn(300.dp, 420.dp)
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).heightIn(min = maxHeight).imePadding()
         ) {
-            // Imagen: campus de noche con el escudo oficial de T&C Week.
-            Box(Modifier.fillMaxWidth().height(330.dp)) {
-                Image(
-                    painter = painterResource(R.drawable.bg_campus),
-                    contentDescription = "Campus de Tecsup",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.matchParentSize()
-                )
-                // Velo suave arriba (legibilidad de la barra de estado) y abajo (transición a la hoja).
-                Box(
-                    Modifier.matchParentSize().background(
-                        Brush.verticalGradient(
-                            0f to Color(0x8C071C3F), 0.35f to Color.Transparent,
-                            0.6f to Color.Transparent, 1f to Color(0x59071C3F)
-                        )
-                    )
-                )
-                Image(
-                    painter = painterResource(R.drawable.logo_tcweek),
-                    contentDescription = "T&C Week, Tecnología y Cultura que nos une",
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 20.dp)
-                        .width(260.dp).aparecer(0, 16.dp)
-                )
-            }
-
-            // Formulario: hoja que sube 28 dp sobre la foto.
+            PortadaLogin(Modifier.fillMaxWidth().height(altoFoto))
             Column(
-                Modifier.fillMaxWidth().weight(1f).offset(y = (-28).dp)
-                    .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
+                Modifier.fillMaxWidth().weight(1f)
+                    .offset(y = -ALTO_BORDE)
+                    .clip(BordeHoja(BORDE_LOGIN))
                     .background(VynkSurface)
                     .navigationBarsPadding()
-                    .padding(start = 24.dp, end = 24.dp, top = 26.dp, bottom = 8.dp)
+                    .padding(start = 22.dp, end = 22.dp, top = ALTO_BORDE + 4.dp, bottom = 12.dp)
                     .aparecer(1, 24.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
@@ -333,5 +334,78 @@ private fun LoginField(
                 cursorColor = BluePrimary
             )
         )
+    }
+}
+
+/** Forma del borde superior de la hoja del formulario. Para cambiarla, cambia BORDE_LOGIN. */
+private enum class Borde { OLA, NUBE, LADO }
+private val BORDE_LOGIN = Borde.OLA
+private val ALTO_BORDE = 52.dp
+
+/** Borde superior de la hoja: ola, nube o corte en diagonal (dibujado sobre un lienzo de 340 × 70). */
+private class BordeHoja(private val tipo: Borde) : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+        val alto = with(density) { ALTO_BORDE.toPx() }
+        val x = { v: Float -> v / 340f * size.width }
+        val y = { v: Float -> v / 70f * alto }
+        val camino = Path().apply {
+            when (tipo) {
+                Borde.OLA -> {
+                    moveTo(0f, y(46f))
+                    cubicTo(x(60f), y(8f), x(120f), y(8f), x(170f), y(34f))
+                    cubicTo(x(220f), y(60f), x(280f), y(62f), x(340f), y(22f))
+                }
+                Borde.NUBE -> {
+                    moveTo(0f, y(40f))
+                    cubicTo(x(20f), y(10f), x(60f), y(8f), x(80f), y(30f))
+                    cubicTo(x(95f), y(5f), x(140f), y(0f), x(160f), y(28f))
+                    cubicTo(x(180f), y(4f), x(225f), y(4f), x(240f), y(30f))
+                    cubicTo(x(258f), y(8f), x(305f), y(10f), x(340f), y(34f))
+                }
+                Borde.LADO -> {
+                    moveTo(0f, y(62f))
+                    lineTo(x(340f), y(4f))
+                }
+            }
+            lineTo(size.width, size.height)
+            lineTo(0f, size.height)
+            close()
+        }
+        return Outline.Generic(camino)
+    }
+}
+
+@Composable
+private fun PortadaLogin(modifier: Modifier) {
+    // Acercamiento lento de la foto (efecto «Ken Burns»): da vida sin distraer.
+    val zoom by rememberInfiniteTransition(label = "zoom").animateFloat(
+        initialValue = 1f, targetValue = 1.08f,
+        animationSpec = infiniteRepeatable(tween(14_000, easing = LinearEasing), RepeatMode.Reverse), label = "zoom"
+    )
+    Box(modifier.clipToBounds().background(VynkBrandDeep)) {
+        Image(
+            painter = painterResource(R.drawable.bg_campus),
+            contentDescription = "Campus de Tecsup de noche",
+            contentScale = ContentScale.Crop,
+            alignment = BiasAlignment(-0.15f, 0f),
+            modifier = Modifier.matchParentSize().graphicsLayer { scaleX = zoom; scaleY = zoom }
+        )
+        Box(
+            Modifier.matchParentSize().background(
+                Brush.verticalGradient(0f to Color(0x8C071026), 0.45f to Color(0x33071026), 1f to Color(0x8C071026))
+            )
+        )
+        // Logo al centro de la parte visible de la foto (sin contar la barra de estado ni la ola de abajo).
+        Box(
+            Modifier.matchParentSize().statusBarsPadding().padding(bottom = ALTO_BORDE),
+            contentAlignment = Alignment.Center
+        ) {
+            Image(
+                painter = painterResource(R.drawable.logo_tcweek),
+                contentDescription = "T&C Week, Tecnología y Cultura que nos une",
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.fillMaxWidth(0.74f).widthIn(max = 320.dp).aparecer(0, 16.dp)
+            )
+        }
     }
 }

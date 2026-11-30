@@ -1,5 +1,8 @@
 package com.tecsup.tcweek.ui.home
 
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.outlined.Campaign
 import com.tecsup.tcweek.ui.catalog.ImagenPortadaCatalogo
 import com.tecsup.tcweek.ui.catalog.InsigniaParaTi
 import com.tecsup.tcweek.ui.catalog.portadaTematica
@@ -80,6 +83,8 @@ import com.tecsup.tcweek.ui.theme.VynkBlueSoft
 import com.tecsup.tcweek.ui.theme.VynkLine
 
 private val ANCHO_TARJETA = 248.dp
+/** Avisos un poco más anchos, para leer el mensaje completo. */
+private val ANCHO_AVISO = 276.dp
 
 @Composable
 private fun CarruselEsqueleto() {
@@ -212,14 +217,15 @@ private fun TarjetaDestacada(d: DestacadaInicio, modifier: Modifier = Modifier, 
 @Composable
 fun SeccionAvisos(avisos: List<AvisoInicio>?) {
     var abierto by remember { mutableStateOf<AvisoInicio?>(null) }
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        TituloSeccion("Avisos")
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        CabeceraSeccion("Avisos")
         when {
             avisos == null -> CarruselEsqueleto()
             avisos.isEmpty() -> Text("No hay avisos por ahora. Cuando administración publique uno, aparecerá aquí.",
                 color = VynkMuted, style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(VynkSurface)
                     .border(1.dp, VynkLine, RoundedCornerShape(18.dp)).padding(16.dp))
+            // Tarjetas completas con su imagen: se deslizan de lado y al tocar se abren en grande.
             else -> LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(end = 4.dp)) {
                 itemsIndexed(avisos, key = { _, v -> v.id.ifBlank { v.titulo } }) { i, aviso ->
                     TarjetaAviso(aviso, Modifier.aparecer(i)) { abierto = aviso }
@@ -242,23 +248,24 @@ private fun ImagenAviso(aviso: AvisoInicio, alto: androidx.compose.ui.unit.Dp) {
 
 @Composable
 private fun TarjetaAviso(aviso: AvisoInicio, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val forma = RoundedCornerShape(20.dp)
+    val forma = RoundedCornerShape(18.dp)
     Column(
-        modifier.width(ANCHO_TARJETA).sombraSuave(forma, 6.dp).clip(forma).background(VynkSurface).presionable(onClick = onClick)
+        modifier.width(ANCHO_AVISO).clip(forma).background(VynkSurface).border(1.dp, VynkLine, forma).presionable(onClick = onClick)
             .semantics { contentDescription = "Aviso: ${aviso.titulo}" }
     ) {
-        ImagenAviso(aviso, 118.dp)
-        Column(Modifier.padding(14.dp).heightIn(min = 86.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        ImagenAviso(aviso, 132.dp)
+        Column(Modifier.padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             MetaAviso(aviso.publicadoEn)
-            Text(aviso.titulo, color = VynkNavy, fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.titleSmall,
-                maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(aviso.mensaje, color = VynkMuted, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(aviso.titulo, color = VynkNavy, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall,
+                maxLines = 2, overflow = TextOverflow.Ellipsis)
+            // El mensaje completo (hasta 6 líneas; si es más largo, se lee entero al tocar la tarjeta).
+            Text(aviso.mensaje, color = VynkMuted, style = MaterialTheme.typography.bodySmall, maxLines = 6, overflow = TextOverflow.Ellipsis)
         }
     }
 }
 
 @Composable
-private fun DialogoAviso(aviso: AvisoInicio, onCerrar: () -> Unit) {
+internal fun DialogoAviso(aviso: AvisoInicio, onCerrar: () -> Unit) {
     val contexto = LocalContext.current
     AlertDialog(
         onDismissRequest = onCerrar,

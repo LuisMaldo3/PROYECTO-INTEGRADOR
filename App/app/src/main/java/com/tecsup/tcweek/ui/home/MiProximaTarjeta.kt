@@ -1,5 +1,16 @@
 package com.tecsup.tcweek.ui.home
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.VerticalDivider
+import androidx.compose.material.icons.outlined.Place
+import androidx.compose.material.icons.automirrored.outlined.DirectionsWalk
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.Role
 import com.tecsup.tcweek.data.remote.mensajeAmigable
 
 import com.tecsup.tcweek.ui.catalog.nombreDia
@@ -121,8 +132,8 @@ fun TarjetaMiProxima(
         }
     }
 
-    val forma = RoundedCornerShape(22.dp)
-    Box(modifier.fillMaxWidth().sombraSuave(forma, 14.dp).clip(forma).background(VynkSurface)) {
+    val forma = RoundedCornerShape(18.dp)
+    Box(modifier.fillMaxWidth().clip(forma).background(VynkSurface).border(1.dp, VynkLine, forma)) {
         AnimatedContent(
             targetState = Triple(cargado, error, datos?.actividad?.id),
             transitionSpec = { fadeIn() togetherWith fadeOut() },
@@ -170,62 +181,55 @@ private fun ConProxima(p: MiProximaActividad, ahora: Long, onVerUbicacion: (Stri
     val pronto = empiezaPronto(p.empiezaEn, ahora)
     val estado = estadoMiProxima(p, ahora)
     val lugar = a.ubicacionDetalle.lugar.ifBlank { a.ubicacion.ifBlank { UbicacionActividad.POR_CONFIRMAR } }
-    Column(
-        Modifier.presionable { onAbrir(a.id) }.padding(18.dp)
-            .semantics { contentDescription = "Mi próxima actividad: ${a.nombre}, en $lugar. $estado" },
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("MI PRÓXIMA ACTIVIDAD", style = MaterialTheme.typography.labelSmall, color = VynkBlue)
-            Spacer(Modifier.weight(1f))
-            val (fondo, color) = when {
-                enCurso -> VynkOkSoft to VynkOk
-                pronto -> VynkWarnSoft to VynkWarn
-                else -> VynkBlueSoft to VynkBlue
-            }
-            Row(
-                Modifier.clip(RoundedCornerShape(50)).background(fondo).padding(horizontal = 10.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
+    val (fondo, color) = when {
+        enCurso -> VynkOkSoft to VynkOk
+        pronto -> VynkWarnSoft to VynkWarn
+        else -> VynkBlueSoft to VynkBlue
+    }
+    Column(Modifier.semantics { contentDescription = "Mi próxima actividad: ${a.nombre}, en $lugar. $estado" }) {
+        // La hora grande a la izquierda; a la derecha, el estado, el nombre y el lugar.
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).presionable { onAbrir(a.id) }) {
+            Column(
+                Modifier.width(86.dp).fillMaxHeight().padding(vertical = 14.dp),
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
             ) {
-                if (enCurso) PuntoVivo(VynkOk)
-                Text(estado, style = MaterialTheme.typography.labelMedium, color = color)
+                Text(a.horaInicio.ifBlank { "--:--" }, color = VynkNavy, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = (-0.5).sp, maxLines = 1)
+                Text(diaCorto(a.fecha), color = VynkMuted, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+            }
+            VerticalDivider(color = VynkLine)
+            Column(Modifier.weight(1f).padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(
+                    Modifier.clip(RoundedCornerShape(50)).background(fondo).padding(horizontal = 9.dp, vertical = 3.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    if (enCurso) PuntoVivo(VynkOk)
+                    Text(estado, style = MaterialTheme.typography.labelSmall, color = color, fontWeight = FontWeight.Bold, maxLines = 1)
+                }
+                Text(a.nombre, style = MaterialTheme.typography.titleMedium, color = VynkNavy, fontWeight = FontWeight.Bold,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Icon(Icons.Outlined.Place, contentDescription = null, tint = VynkMuted, modifier = Modifier.size(15.dp))
+                    Text(
+                        lugar + (a.horaFin.takeIf { it.isNotBlank() && it != "null" }?.let { " · hasta $it" } ?: ""),
+                        style = MaterialTheme.typography.bodySmall, color = VynkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
         }
-        Text(a.nombre, style = MaterialTheme.typography.titleLarge, color = VynkNavy, maxLines = 2, overflow = TextOverflow.Ellipsis)
-
-        // El lugar es lo importante: grande y con su referencia.
-        Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(VynkBlueSoft.copy(alpha = 0.6f)).padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            IconoDegradado(Icons.Filled.Place, VynkBlue, tamano = 40.dp)
-            Column(Modifier.weight(1f)) {
-                Text(lugar, style = MaterialTheme.typography.titleMedium, color = VynkNavy, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                val detalle = listOf(a.ubicacionDetalle.pabellon, a.ubicacionDetalle.aula, a.ubicacionReferencia)
-                    .filter { it.isNotBlank() }.joinToString(" · ")
-                Text(detalle.ifBlank { "${rangoHoras(a.horaInicio, a.horaFin)} · ${nombreDia(a.fecha)}" },
-                    style = MaterialTheme.typography.bodySmall, color = VynkMuted, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            }
+        HorizontalDivider(color = VynkLine)
+        // Dos acciones limpias, separadas por una línea.
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+            AccionTarjeta("Ver detalle", null, Modifier.weight(1f)) { onAbrir(a.id) }
+            VerticalDivider(color = VynkLine)
+            AccionTarjeta("Cómo llegar", Icons.AutoMirrored.Outlined.DirectionsWalk, Modifier.weight(1f)) { onVerUbicacion(a.id) }
         }
-
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Filled.Schedule, contentDescription = null, tint = VynkMuted, modifier = Modifier.size(16.dp))
-            Text("  ${rangoHoras(a.horaInicio, a.horaFin)}", style = MaterialTheme.typography.bodySmall, color = VynkNavy,
-                modifier = Modifier.weight(1f))
-            Button(
-                onClick = { onVerUbicacion(a.id) },
-                colors = ButtonDefaults.buttonColors(containerColor = VynkNavy, contentColor = VynkSobreTinta),
-                shape = RoundedCornerShape(12.dp),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 8.dp)
-            ) {
-                Icon(Icons.Filled.DirectionsWalk, contentDescription = null, modifier = Modifier.size(16.dp))
-                Text(" Cómo llegar", style = MaterialTheme.typography.labelLarge)
-            }
-        }
-
         p.despues?.let { d ->
             HorizontalDivider(color = VynkLine)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = VynkMuted, modifier = Modifier.size(15.dp))
                 Text(
                     "Después: ${d.nombre} · ${d.horaInicio}" + if (d.ubicacion.isNotBlank()) " · ${d.ubicacion}" else "",
@@ -233,5 +237,27 @@ private fun ConProxima(p: MiProximaActividad, ahora: Long, onVerUbicacion: (Stri
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun AccionTarjeta(texto: String, icono: androidx.compose.ui.graphics.vector.ImageVector?, modifier: Modifier, onClick: () -> Unit) {
+    Row(
+        modifier.height(46.dp).presionable(onClick = onClick).semantics { role = Role.Button },
+        horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (icono != null) Icon(icono, contentDescription = null, tint = VynkBlue, modifier = Modifier.size(17.dp).padding(end = 2.dp))
+        Text(texto, color = VynkBlue, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+/** "2026-11-29" → «Hoy», «Mañana» o «Lun 30». */
+private fun diaCorto(iso: String?): String {
+    val fecha = com.tecsup.tcweek.ui.catalog.fechaValida(iso) ?: return ""
+    val hoy = java.time.LocalDate.now(java.time.ZoneId.of("America/Lima"))
+    return when (fecha) {
+        hoy -> "Hoy"
+        hoy.plusDays(1) -> "Mañana"
+        else -> listOf("Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom")[fecha.dayOfWeek.value - 1] + " " + fecha.dayOfMonth
     }
 }

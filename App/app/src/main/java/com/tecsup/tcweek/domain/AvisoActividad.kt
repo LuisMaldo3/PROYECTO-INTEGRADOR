@@ -147,6 +147,30 @@ object AvisoPendiente {
     }
 }
 
+/** La campana de la barra superior pide ir a los avisos del Inicio; el Inicio baja hasta ellos y lo consume. */
+object IrAAvisos {
+    private val pendiente = MutableStateFlow(false)
+    val pedido: StateFlow<Boolean> = pendiente
+    fun pedir() { pendiente.value = true }
+    fun consumir() { pendiente.value = false }
+}
+
+/** Aviso del campus que el estudiante tocó en la notificación: se abre completo al entrar a la app. */
+data class AvisoCampusAbierto(val id: String, val titulo: String, val mensaje: String, val portadaUrl: String)
+
+object AvisoCampusPendiente {
+    private val pendiente = MutableStateFlow<AvisoCampusAbierto?>(null)
+    val apertura: StateFlow<AvisoCampusAbierto?> = pendiente
+
+    fun abrir(aviso: AvisoCampusAbierto) {
+        if (aviso.titulo.isNotBlank() || aviso.mensaje.isNotBlank()) pendiente.value = aviso
+    }
+
+    fun consumir() {
+        pendiente.value = null
+    }
+}
+
 /**
  * Avisa a la pantalla Agenda que debe volver a cargarse: llegó una cancelación o un cambio de horario o de lugar.
  * Así la actividad cancelada desaparece sin que el estudiante tenga que actualizar a mano.
@@ -176,6 +200,33 @@ fun leerAvisoCampus(datos: Map<String, String>): com.tecsup.tcweek.data.remote.A
     if (id.isEmpty() || (titulo.isEmpty() && cuerpo.isEmpty())) return null
     return com.tecsup.tcweek.data.remote.AvisoCampus(
         id = id, titulo = titulo.ifEmpty { "Nuevo aviso de Tecsup" }, mensaje = cuerpo,
-        publicadoEn = datos["publicadoEn"].orEmpty(), portadaUrl = "", creditoUrl = "", autor = ""
+        publicadoEn = datos["publicadoEn"].orEmpty(), portadaUrl = urlImagenPush(datos["imagen"]), creditoUrl = "", autor = ""
     )
+}
+
+/**
+ * La imagen que manda el servidor en la notificación: el id del archivo (24 hex) se convierte en su dirección pública
+ * del servidor; una dirección https se usa tal cual. Cualquier otra cosa → "" (sin imagen).
+ */
+fun urlImagenPush(imagen: String?, servidor: String = com.tecsup.tcweek.data.remote.Servidor.DIRECCION): String {
+    val v = imagen?.trim().orEmpty()
+    return when {
+        v.matches(Regex("[a-fA-F0-9]{24}")) -> servidor.trimEnd('/') + "/api/portadas/archivo/" + v
+        v.startsWith("https://") -> v
+        else -> ""
+    }
+}
+
+const val TIPO_ACTIVIDAD_NUEVA = "actividad_nueva"
+
+/** Actividad recién publicada por administración: se avisa a todos para que la vean y se inscriban. */
+data class ActividadNuevaPush(val id: String, val titulo: String, val cuerpo: String, val categoria: String, val imagenUrl: String)
+
+fun leerActividadNueva(datos: Map<String, String>, servidor: String = com.tecsup.tcweek.data.remote.Servidor.DIRECCION): ActividadNuevaPush? {
+    if (datos["tipo"] != TIPO_ACTIVIDAD_NUEVA) return null
+    val id = datos["actividadId"]?.trim().orEmpty()
+    val titulo = datos["titulo"]?.trim().orEmpty().take(110)
+    if (id.isEmpty() || titulo.isEmpty()) return null
+    return ActividadNuevaPush(id, titulo, datos["cuerpo"]?.trim().orEmpty().take(200),
+        datos["categoria"]?.trim().orEmpty().take(60), urlImagenPush(datos["imagen"], servidor))
 }
